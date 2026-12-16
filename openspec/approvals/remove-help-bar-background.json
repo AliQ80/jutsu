@@ -1,0 +1,25 @@
+{
+  "changeId": "remove-help-bar-background",
+  "status": "in_progress",
+  "approvals": [
+    {
+      "approver": "Ali",
+      "approvedAt": "2026-08-16T23:10:03.525Z"
+    }
+  ],
+  "rejections": [],
+  "history": [
+    {
+      "action": "request_approval",
+      "by": "user",
+      "at": "2026-08-16T23:08:26.529Z"
+    },
+    {
+      "action": "approved",
+      "by": "Ali",
+      "at": "2026-08-16T23:10:03.525Z"
+    }
+  ],
+  "requestedAt": "2026-08-16T23:08:26.529Z",
+  "requestedBy": "user"
+}

@@ -1,0 +1,25 @@
+{
+  "changeId": "inherit-terminal-background-modal",
+  "status": "in_progress",
+  "approvals": [
+    {
+      "approver": "Ali",
+      "approvedAt": "2026-08-16T22:51:00.545Z"
+    }
+  ],
+  "rejections": [],
+  "history": [
+    {
+      "action": "request_approval",
+      "by": "user",
+      "at": "2026-08-16T22:50:27.694Z"
+    },
+    {
+      "action": "approved",
+      "by": "Ali",
+      "at": "2026-08-16T22:51:00.545Z"
+    }
+  ],
+  "requestedAt": "2026-08-16T22:50:27.694Z",
+  "requestedBy": "user"
+}

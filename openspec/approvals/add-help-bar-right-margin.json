@@ -1,0 +1,25 @@
+{
+  "changeId": "add-help-bar-right-margin",
+  "status": "in_progress",
+  "approvals": [
+    {
+      "approver": "Ali Karam",
+      "approvedAt": "2026-08-16T23:26:57.566Z"
+    }
+  ],
+  "rejections": [],
+  "history": [
+    {
+      "action": "request_approval",
+      "by": "user",
+      "at": "2026-08-16T23:25:16.927Z"
+    },
+    {
+      "action": "approved",
+      "by": "Ali Karam",
+      "at": "2026-08-16T23:26:57.566Z"
+    }
+  ],
+  "requestedAt": "2026-08-16T23:25:16.927Z",
+  "requestedBy": "user"
+}

@@ -5,3 +5,6 @@
 # goreleaser local builds
 /dist
 
+
+# openspec cache (local paths)
+openspec/.cache/
