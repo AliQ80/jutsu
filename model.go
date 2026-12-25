@@ -1811,7 +1811,7 @@ func (m mainModel) exitDocs() (tea.Model, tea.Cmd) {
 // docsContentDims returns the width/height for m.docs' viewport given the
 // docs box's outer width and total height (title box = 3 rows). Shared by
 // layoutViewports() and renderDescriptionBar() so they can't drift apart
-// the way output's sizing once did (see CLAUDE.md "Known fragile points").
+// the way output's sizing once did (see AGENTS.md "Known fragile points").
 func docsContentDims(width, barHeight int) (w, h int) {
 	w = width - inactiveContentBorderStyle.GetHorizontalFrameSize() - scrollbarW - scrollbarGapW
 	h = barHeight - 3 - inactiveContentBorderStyle.GetVerticalFrameSize()
@@ -1891,7 +1891,7 @@ func (m *mainModel) layoutViewports() {
 	for _, item := range combined {
 		ti := m.getInput(item)
 		// ponytail: -1 margin works around a bubbles textinput off-by-one; see
-		// CLAUDE.md "Known fragile points".
+		// AGENTS.md "Known fragile points".
 		avail := max(1, boxContentWidth-inputPromptWidth(item.Label)-lipgloss.Width(ti.Prompt)-1)
 		ti.SetWidth(avail)
 		m.setInput(item, ti)

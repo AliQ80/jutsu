@@ -62,7 +62,8 @@ var tmuxMux = mux{
 
 // openTmuxTerminal creates the terminal a handoff should run in — a split pane
 // under Jutsu for a short credential prompt, a new window for anything that
-// paints a whole screen — with the script as its command.
+// paints a whole screen. Open it without a command so the user's shell starts.
+// Then type the script invocation into that shell.
 func openTmuxTerminal(script string, plain bool) (*muxTerm, error) {
 	wd, _ := os.Getwd()
 	self := os.Getenv("TMUX_PANE")
