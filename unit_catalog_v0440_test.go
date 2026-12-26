@@ -12,10 +12,48 @@ func TestCompatJJVersionIsV0460(t *testing.T) {
 	}
 }
 
-func TestVersionBadgeShowsCompatJJVersion(t *testing.T) {
-	m := mainModel{}
-	if badge := m.renderVersionBadge(); !strings.Contains(badge, "jj v0.46.0") {
-		t.Errorf("version badge = %q, want it to show jj v0.46.0", badge)
+func TestVersionBadgeShowsStatus(t *testing.T) {
+	for _, tc := range []struct {
+		version string
+		want    string
+	}{
+		{"jj 0.46.0", versionGreenStyle.Render("●")},
+		{"jj 0.46.0-7d382314", versionGreenStyle.Render("●")},
+		{"jj 0.45.0-12345678", versionRedStyle.Render("▲")},
+		{"jj 0.47.1-12345678", versionRedStyle.Render("▲")},
+		{"jj unreadable-12345678", helpDescStyle.Render("●")},
+		{"jj 0.46.1", versionGreenStyle.Render("●")},
+		{"jj 0.47.1", versionRedStyle.Render("▲")},
+		{"jj 0.45.0", versionRedStyle.Render("▲")},
+		{"", helpDescStyle.Render("●")},
+		{"unreadable", helpDescStyle.Render("●")},
+	} {
+		m := mainModel{jjVersion: tc.version}
+		if got := m.renderVersionBadge(); got != tc.want {
+			t.Errorf("badge for %q = %q, want %q", tc.version, got, tc.want)
+		}
+		if bar := stripANSI(m.renderHelpBar(160)); strings.Contains(bar, compatJJVersion) || (tc.version != "" && strings.Contains(bar, strings.TrimPrefix(tc.version, "jj "))) {
+			t.Errorf("help bar contains version text: %q", bar)
+		}
+	}
+}
+
+func TestJJCompatibility(t *testing.T) {
+	for _, tc := range []struct {
+		version string
+		want    jjCompatibility
+	}{
+		{"jj 0.46.0", jjWorks},
+		{"0.46.1", jjWorks},
+		{"0.47.1", jjNewer},
+		{"0.45.0", jjOlder},
+		{"1.0.0", jjNewer},
+		{"", jjUnknown},
+		{"jj 0.46.broken", jjUnknown},
+	} {
+		if got := classifyJJVersion(tc.version); got != tc.want {
+			t.Errorf("classifyJJVersion(%q) = %v, want %v", tc.version, got, tc.want)
+		}
 	}
 }
 

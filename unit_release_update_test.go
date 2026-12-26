@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"charm.land/lipgloss/v2"
@@ -157,7 +158,7 @@ func TestReleaseCheckMsgHandler(t *testing.T) {
 		withJutsuVersion(t, "v1.2.3")
 		m := newModel()
 		m.width, m.height = 120, 40
-		updated, _ := m.Update(releaseCheckMsg{version: "v1.2.4", url: "https://github.com/AliQ80/jutsu/releases/tag/v1.2.4"})
+		updated, _ := m.Update(releaseCheckMsg{status: releaseNewer, version: "v1.2.4", url: "https://github.com/AliQ80/jutsu/releases/tag/v1.2.4"})
 		mm := updated.(mainModel)
 		if mm.latestReleaseVersion != "v1.2.4" {
 			t.Errorf("latestReleaseVersion = %q; want v1.2.4", mm.latestReleaseVersion)
@@ -167,16 +168,14 @@ func TestReleaseCheckMsgHandler(t *testing.T) {
 		}
 	})
 
-	t.Run("silent no-update leaves state unset", func(t *testing.T) {
+	t.Run("failed check leaves update details unset", func(t *testing.T) {
 		withJutsuVersion(t, "v1.2.3")
 		m := newModel()
 		m.width, m.height = 120, 40
-		// An empty message is the silent "no update" outcome (failed lookup,
-		// dev build, equal, older, or malformed). It must not record a release.
-		updated, _ := m.Update(releaseCheckMsg{})
+		updated, _ := m.Update(releaseCheckMsg{status: releaseFailed})
 		mm := updated.(mainModel)
 		if mm.latestReleaseVersion != "" {
-			t.Errorf("empty releaseCheckMsg should not set state; got %q", mm.latestReleaseVersion)
+			t.Errorf("failed release check should not set a release version; got %q", mm.latestReleaseVersion)
 		}
 	})
 }
@@ -375,5 +374,46 @@ func TestRenderAboutModalWithoutUpdate(t *testing.T) {
 	}
 	if strings.Contains(got, "releases/tag") {
 		t.Errorf("about modal should not show a release URL with no update; got:\n%s", got)
+	}
+}
+
+func TestStartupReleaseCheckStatus(t *testing.T) {
+	for _, tc := range []struct {
+		name, running, body string
+		want                releaseCheckStatus
+		requests            int32
+	}{
+		{"current", "v1.2.3", `{"tag_name":"v1.2.3"}`, releaseCurrent, 1},
+		{"older tag", "v1.2.3", `{"tag_name":"v1.2.2"}`, releaseCurrent, 1},
+		{"newer", "v1.2.3", `{"tag_name":"v1.2.4","html_url":"https://example.com/release"}`, releaseNewer, 1},
+		{"failed", "v1.2.3", "invalid", releaseFailed, 1},
+		{"unreadable tag", "v1.2.3", `{"tag_name":"latest"}`, releaseFailed, 1},
+		{"source build", "dev", "", releaseSourceBuild, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withJutsuVersion(t, tc.running)
+			var requests atomic.Int32
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer srv.Close()
+			saved := releaseEndpoint
+			releaseEndpoint = srv.URL
+			t.Cleanup(func() { releaseEndpoint = saved })
+			m := newModel()
+			m.width, m.height = 120, 40
+			if m.releaseStatus != releaseChecking || m.renderUpdateRow() != "" {
+				t.Fatal("startup should be checking without an update row")
+			}
+			updated, _ := m.Update(checkRelease()())
+			m = updated.(mainModel)
+			if m.releaseStatus != tc.want || (m.renderUpdateRow() != "") != (tc.want == releaseNewer) {
+				t.Errorf("status %v, row %q, want status %v", m.releaseStatus, m.renderUpdateRow(), tc.want)
+			}
+			if got := requests.Load(); got != tc.requests {
+				t.Errorf("made %d requests, want %d", got, tc.requests)
+			}
+		})
 	}
 }

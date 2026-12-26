@@ -82,6 +82,7 @@ type mainModel struct {
 	copyErrorFlash  bool // set on a failed clipboard copy; suppresses the green success indicator
 	jjVersion       string
 	latestTag       string // latest jj tag resolved at startup; overrides "dev" in the about modal
+	releaseStatus   releaseCheckStatus
 	// latestReleaseVersion / latestReleaseURL hold a newer Jutsu GitHub release
 	// detected at startup (non-empty only when one was found). They drive the
 	// persistent update status row and the About-modal update details.
@@ -444,18 +445,11 @@ func (m mainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case releaseCheckMsg:
-		// Only a detected-newer release carries a version; the empty message
-		// is the silent "no update" outcome (failed lookup, dev build, equal,
-		// older, or malformed) and leaves existing state untouched.
-		if msg.version != "" {
-			m.latestReleaseVersion = msg.version
-			m.latestReleaseURL = msg.url
-			// Resize the panes so the content area yields exactly one row to
-			// the new status row, keeping the frame height stable. Skip until
-			// the terminal is actually sized (a 0-width layout is meaningless).
-			if m.width > 0 {
-				m.layoutViewports()
-			}
+		m.releaseStatus = msg.status
+		hadUpdate := m.latestReleaseVersion != ""
+		m.latestReleaseVersion, m.latestReleaseURL = msg.version, msg.url
+		if m.width > 0 && hadUpdate != (msg.version != "") {
+			m.layoutViewports()
 		}
 		return m, nil
 

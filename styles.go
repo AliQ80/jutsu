@@ -272,9 +272,6 @@ var (
 	versionGreenStyle = lipgloss.NewStyle().
 				Foreground(colorGreen)
 
-	versionYellowStyle = lipgloss.NewStyle().
-				Foreground(colorYellow)
-
 	versionRedStyle = lipgloss.NewStyle().
 			Foreground(colorRed)
 

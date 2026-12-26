@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -655,35 +656,14 @@ func (m mainModel) renderCommandBar(width int) string {
 	return renderTitledBar("COMMAND", width, 5, lines, border, style)
 }
 
-// parseVersion parses "jj 0.42.0" / "v0.42.0" / "0.42.0" into major, minor, patch.
-func parseVersion(s string) (major, minor, patch int) {
-	s = strings.TrimPrefix(s, "jj ")
-	s = strings.TrimPrefix(s, "v")
-	fmt.Sscanf(s, "%d.%d.%d", &major, &minor, &patch)
-	return
-}
-
 func (m mainModel) renderVersionBadge() string {
-	const dot = "●"
-	compat := "v" + compatJJVersion
-	label := dot + " jj " + compat
-
-	if m.jjVersion == "" {
-		return helpDescStyle.Render(label)
-	}
-
-	iMaj, iMin, iPatch := parseVersion(m.jjVersion)
-	cMaj, cMin, cPatch := parseVersion(compatJJVersion)
-
-	installed := "v" + strings.TrimPrefix(m.jjVersion, "jj ")
-
-	switch {
-	case iMaj == cMaj && iMin == cMin && iPatch == cPatch:
-		return versionGreenStyle.Render(label)
-	case iMaj == cMaj && iMin == cMin:
-		return versionYellowStyle.Render(label + " (" + installed + ")")
+	switch classifyJJVersion(m.jjVersion) {
+	case jjWorks:
+		return versionGreenStyle.Render("●")
+	case jjOlder, jjNewer:
+		return versionRedStyle.Render("▲")
 	default:
-		return versionRedStyle.Render(label + " (" + installed + ")")
+		return helpDescStyle.Render("●")
 	}
 }
 
@@ -729,6 +709,26 @@ func (m mainModel) renderUpdateRow() string {
 		return ""
 	}
 	return updateRowStyle.Width(m.width).Render(text)
+}
+
+// shortenFolderName leaves a name whole when it fits, or keeps both ends.
+func shortenFolderName(name string, cells int) string {
+	width := lipgloss.Width(name)
+	if width <= cells {
+		return name
+	}
+	if cells < 7 {
+		return ""
+	}
+	left := ansi.Truncate(name, cells/2, "") + "…"
+	// TruncateLeft keeps a wide grapheme that straddles the cut.
+	for skip := width - (cells-1)/2; skip < width; skip++ {
+		shortened := left + ansi.TruncateLeft(name, skip, "")
+		if lipgloss.Width(shortened) <= cells {
+			return shortened
+		}
+	}
+	return ""
 }
 
 func (m mainModel) renderHelpBar(width int) string {
@@ -798,19 +798,54 @@ func (m mainModel) renderHelpBar(width int) string {
 		}
 		leftBar += helpDescStyle.Render(" | ") + strings.Join(ctx, " ")
 	}
+	feedback := ""
 	if m.copyErrorFlash {
-		leftBar += " " + copyErrorFlashStyle.Render("✗ copy failed")
+		feedback = " " + copyErrorFlashStyle.Render("✗ copy failed")
 	} else if m.copyFlash {
-		leftBar += " " + copyFlashStyle.Render("✓ copied")
+		feedback = " " + copyFlashStyle.Render("✓ copied")
 	}
 
-	cwdBadge := cwdStyle.Render("📂 " + m.cwd)
-	badge := m.renderVersionBadge()
-	rightBar := cwdBadge + "   " + badge
-	// width-2 because helpBarStyle has PaddingLeft(1) and PaddingRight(1).
-	gap := (width - 2) - lipgloss.Width(leftBar) - lipgloss.Width(rightBar)
-	gap = max(gap, 1)
-	return helpBarStyle.Width(width).Render(leftBar + strings.Repeat(" ", gap) + rightBar)
+	mark := m.renderVersionBadge()
+	if width < 3 {
+		return ansi.Truncate(mark, max(0, width), "")
+	}
+	const padding = 2 // helpBarStyle adds one cell at each edge.
+	const minGap = 1
+	right := mark
+	contentSpace := width - padding - minGap
+	markWidth := lipgloss.Width(mark)
+	hintSpace := contentSpace - markWidth
+	name := displayFolderName(m.cwd)
+	const folderPrefix, folderGap = "📂 ", "  "
+	leftWidth := lipgloss.Width(leftBar + feedback)
+	rightSpace := contentSpace - leftWidth
+	folderSpace := rightSpace - lipgloss.Width(folderPrefix+folderGap) - markWidth
+	if folder := shortenFolderName(name, folderSpace); folder != "" {
+		// A leading combining character can change the width of the prefix.
+		withFolder := cwdStyle.Render(folderPrefix+folder) + folderGap + mark
+		if lipgloss.Width(withFolder) <= rightSpace {
+			right = withFolder
+		}
+	}
+	if leftWidth > hintSpace {
+		if lipgloss.Width(feedback) > hintSpace {
+			feedback = ansi.Truncate(feedback, hintSpace, "…")
+		}
+		leftBar = ansi.Truncate(leftBar, hintSpace-lipgloss.Width(feedback), "…")
+	}
+	left := leftBar + feedback
+	gap := max(0, width-padding-lipgloss.Width(left)-lipgloss.Width(right))
+	return helpBarStyle.Render(left + strings.Repeat(" ", gap) + right)
+}
+
+// Folder names can contain line breaks and other terminal controls on Unix.
+func displayFolderName(name string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, name)
 }
 
 // blankColumn returns a height-tall, 1-column string of spaces, used to
@@ -937,16 +972,45 @@ const (
 	globalDocsH = 18
 )
 
-// renderAboutModal renders the read-only popup showing the running Jutsu
-// version (see displayVersion) and a link to the published docs.
+func (m mainModel) aboutJutsuStatus() string {
+	switch m.releaseStatus {
+	case releaseCurrent:
+		return "up to date"
+	case releaseNewer:
+		return "update available"
+	case releaseFailed:
+		return "could not check for updates"
+	case releaseSourceBuild:
+		return "source build, not checked"
+	default:
+		return "checking for updates…"
+	}
+}
+
+func (m mainModel) aboutJJStatus() string {
+	supported := "v" + compatJJVersion
+	version, _, _ := strings.Cut(m.jjVersion, "-")
+	version = "v" + strings.TrimPrefix(strings.TrimPrefix(version, "jj "), "v")
+	switch classifyJJVersion(m.jjVersion) {
+	case jjWorks:
+		return version + "  works with Jutsu"
+	case jjOlder:
+		return version + "  older than the supported " + supported
+	case jjNewer:
+		return version + "  newer than the supported " + supported
+	default:
+		return "version not found (supported: " + supported + ")"
+	}
+}
+
+// renderAboutModal shows the folder, version details and update controls.
 func (m mainModel) renderAboutModal() string {
-	// Title is centered across the modal's inner content width. The docs
-	// URL is the widest line (31 chars) — size the title against the actual
-	// content lines so a longer URL or version tag can never wrap or clip.
 	const docsURL = "https://aliq80.github.io/jutsu/"
 	lines := []string{
 		"",
-		"jutsu     " + m.displayVersion(),
+		"folder    " + displayFolderName(m.cwd),
+		"jutsu     " + m.displayVersion() + "  " + m.aboutJutsuStatus(),
+		"jj        " + m.aboutJJStatus(),
 		docsURL,
 	}
 	// When a newer release was detected at startup, surface its version and

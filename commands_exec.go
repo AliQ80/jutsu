@@ -27,6 +27,33 @@ type execResultMsg struct {
 	err    error
 }
 
+type jjCompatibility int
+
+const (
+	jjUnknown jjCompatibility = iota
+	jjWorks
+	jjOlder
+	jjNewer
+)
+
+func classifyJJVersion(version string) jjCompatibility {
+	// Official jj builds can append a commit hash to the installed version.
+	version, _, _ = strings.Cut(version, "-")
+	major, minor, patch, ok := parseSemver(version)
+	if !ok || major < 0 || minor < 0 || patch < 0 {
+		return jjUnknown
+	}
+	wantMajor, wantMinor, _, _ := parseSemver(compatJJVersion)
+	switch {
+	case major == wantMajor && minor == wantMinor:
+		return jjWorks
+	case major < wantMajor || (major == wantMajor && minor < wantMinor):
+		return jjOlder
+	default:
+		return jjNewer
+	}
+}
+
 type jjVersionMsg string
 
 func fetchJJVersion() tea.Cmd {
@@ -70,11 +97,19 @@ func fetchLatestTag() tea.Cmd {
 	}
 }
 
-// releaseCheckMsg carries a newer published Jutsu release detected at startup.
-// version is non-empty only when GitHub reported a release strictly newer than
-// the running build; an empty version means "no update" (dev build, equal,
-// older, malformed, or a failed lookup all collapse to this silent case).
+type releaseCheckStatus int
+
+const (
+	releaseChecking releaseCheckStatus = iota
+	releaseCurrent
+	releaseNewer
+	releaseFailed
+	releaseSourceBuild
+)
+
+// releaseCheckMsg carries the startup result and, for a newer release, its details.
 type releaseCheckMsg struct {
+	status  releaseCheckStatus
 	version string
 	url     string
 }
@@ -170,20 +205,20 @@ func isUpdateAvailable(latestTag string) bool {
 	return latPatch > runPatch
 }
 
-// checkRelease is the startup tea.Cmd: fetch Jutsu's latest GitHub release and,
-// when it is strictly newer than the running build, return it for display. Every
-// other outcome (lookup failure, dev build, equal, older, malformed) returns an
-// empty releaseCheckMsg so the TUI stays silent and usable.
+// checkRelease checks once at startup for release builds.
 func checkRelease() tea.Cmd {
 	return func() tea.Msg {
+		if _, _, _, ok := parseSemver(jutsuVersion); !ok {
+			return releaseCheckMsg{status: releaseSourceBuild}
+		}
 		tag, url, err := fetchLatestRelease()
-		if err != nil {
-			return releaseCheckMsg{}
+		if _, _, _, ok := parseSemver(tag); err != nil || !ok {
+			return releaseCheckMsg{status: releaseFailed}
 		}
 		if !isUpdateAvailable(tag) {
-			return releaseCheckMsg{}
+			return releaseCheckMsg{status: releaseCurrent}
 		}
-		return releaseCheckMsg{version: tag, url: url}
+		return releaseCheckMsg{status: releaseNewer, version: tag, url: url}
 	}
 }
 

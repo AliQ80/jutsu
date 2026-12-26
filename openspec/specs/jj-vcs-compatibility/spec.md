@@ -88,11 +88,23 @@ Jutsu SHALL retain the jj 0.44.0 help details: `file search` matches are output 
 
 ### Requirement: The supported-version indicator identifies jj 0.46.0
 
-Jutsu SHALL use jj 0.46.0 as its compatibility target so the version indicator distinguishes the supported release from older, same-minor, and incompatible jj installations according to the existing badge behavior.
+Jutsu SHALL use jj 0.46.0 as its compatibility target. The jj status mark SHALL be a green `●` when the installed major and minor version match the target, a red `▲` when they do not, and a grey `●` when the installed version is unknown or cannot be read.
 
 #### Scenario: User runs Jutsu with jj 0.46.0
 - **WHEN** Jutsu reads `jj --version` and the reported version is 0.46.0
-- **THEN** the compatibility indicator treats the installed version as the exact supported release
+- **THEN** the compatibility indicator treats the installed version as the exact supported release and shows a green `●`
+
+#### Scenario: Only the patch version differs
+- **WHEN** the installed version is 0.46.1
+- **THEN** the indicator shows a green `●`
+
+#### Scenario: Installed jj is newer or older
+- **WHEN** the installed version is 0.47.1 or 0.45.0
+- **THEN** the indicator shows a red `▲`
+
+#### Scenario: Installed version is unknown
+- **WHEN** jj cannot be run, its version has not been read yet, or its reply has no readable version
+- **THEN** the indicator shows a grey `●`
 
 ### Requirement: Interactive jj operations use a real terminal handoff
 

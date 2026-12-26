@@ -49,10 +49,9 @@ func TestHelpBarRightPadding(t *testing.T) {
 	}
 
 	// The right-side badges sit one column inward from the right edge:
-	// the version badge's last rune is followed by exactly the one-column
+	// the status mark is followed by exactly the one-column
 	// right padding.
-	badgeRunes := []rune(stripANSI(m.renderVersionBadge()))
-	if !strings.HasSuffix(plain, string(badgeRunes[len(badgeRunes)-1])+" ") {
+	if !strings.HasSuffix(plain, stripANSI(m.renderVersionBadge())+" ") {
 		t.Fatal("right badge not shifted one column inward")
 	}
 }
@@ -62,19 +61,8 @@ func TestHelpBarNarrowWidth(t *testing.T) {
 	m.cwd = "jutsu"
 	m.focusPane = focusCategories
 
-	// Smallest width that renders on a single line: the internal gap is
-	// clamped to its 1-column minimum there.
-	narrow := 0
-	for w := 10; w <= 200; w++ {
-		if !strings.Contains(stripANSI(m.renderHelpBar(w)), "\n") {
-			narrow = w
-			break
-		}
-	}
-	if narrow == 0 {
-		t.Fatal("help bar never fits on a single line")
-	}
-
+	// At this width the basic composer hints and the whole folder just fit.
+	const narrow = 82
 	got := m.renderHelpBar(narrow)
 	plain := stripANSI(got)
 
@@ -89,8 +77,7 @@ func TestHelpBarNarrowWidth(t *testing.T) {
 	}
 
 	// Right-side badges still sit one column inward from the right edge.
-	badgeRunes := []rune(stripANSI(m.renderVersionBadge()))
-	if !strings.HasSuffix(plain, string(badgeRunes[len(badgeRunes)-1])+" ") {
+	if !strings.HasSuffix(plain, stripANSI(m.renderVersionBadge())+" ") {
 		t.Fatal("narrow help bar right badge not shifted one column inward")
 	}
 	if !strings.Contains(got, helpKeyStyle.Render("d/D")) {
@@ -300,5 +287,134 @@ func TestHelpBarContextualHintOrder(t *testing.T) {
 	ctx := strings.Join(strings.Fields(plain[sep:]), " ")
 	if !strings.HasSuffix(base, "q quit") || !strings.HasPrefix(ctx, "| i inputs") {
 		t.Fatalf("separator not between base and contextual hints: %q", plain)
+	}
+}
+
+func TestShortenFolderName(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		width int
+		want  string
+	}{
+		{"jutsu-small-fixes", 17, "jutsu-small-fixes"},
+		{"jutsu-small-fixes", 13, "jutsu-…-fixes"},
+		{"jutsu-small-fixes", 9, "juts…ixes"},
+		{"jutsu-small-fixes", 7, "jut…xes"},
+		{"jutsu-small-fixes", 6, ""},
+		{"jutsu", 5, "jutsu"},
+		{"jutsu", 4, ""},
+		{"日本語folder名", 7, "日…r名"},
+		{"jutsu-日本語-修正", 7, "jut…正"},
+		{"jutsu-日本語-修正", 8, "juts…正"},
+		{"jutsu-日本語-修正", 9, "juts…修正"},
+		{"jutsu-👨‍👩‍👧‍👦🇵🇱", 7, "jut…🇵🇱"},
+		{"jutsu-👨‍👩‍👧‍👦🇵🇱", 9, "juts…👨‍👩‍👧‍👦🇵🇱"},
+	} {
+		if got := shortenFolderName(tc.name, tc.width); got != tc.want || lipgloss.Width(got) > tc.width {
+			t.Errorf("shortenFolderName(%q, %d) = %q, want %q", tc.name, tc.width, got, tc.want)
+		}
+	}
+}
+
+func TestHelpBarFolderGap(t *testing.T) {
+	m := newModel()
+	m.categories = []Category{{Commands: []Command{{Name: "status"}}}}
+	m.cwd = "jutsu-日本語-修正"
+	bar := stripANSI(m.renderHelpBar(84))
+	hints, _, hasFolder := strings.Cut(bar, "📂")
+	if !hasFolder || !strings.HasSuffix(hints, " ") {
+		t.Fatalf("help bar lost the gap before the folder: %q", bar)
+	}
+}
+
+func TestHelpBarFolderNameWithVariationSelectors(t *testing.T) {
+	m := newModel()
+	m.cwd = "\ufe0f❤\ufe0faa🇵🇱🇵🇱"
+	for width := 3; width <= 160; width++ {
+		bar := m.renderHelpBar(width)
+		if strings.ContainsAny(bar, "\r\n") || lipgloss.Width(bar) != width || !strings.HasSuffix(strings.TrimSpace(stripANSI(bar)), "●") {
+			t.Errorf("width %d: help bar must fit on one line and keep the mark: %q", width, bar)
+		}
+	}
+}
+
+func TestHelpBarFitsEveryWidth(t *testing.T) {
+	for pane := focusCategories; pane <= focusDocs; pane++ {
+		for _, withInputs := range []bool{false, true} {
+			m := newModel()
+			m.focusPane = pane
+			if !withInputs {
+				m.categories = []Category{{Commands: []Command{{Name: "status"}}}}
+			}
+			for _, recall := range []bool{false, true} {
+				m.lastCmd = nil
+				if recall {
+					m.lastCmd = &commandSnapshot{}
+				}
+				for feedback := range 3 {
+					m.copyFlash, m.copyErrorFlash = feedback == 1, feedback == 2
+					for _, name := range []string{"jutsu", "jutsu-長い名前\n-with-a-long-suffix"} {
+						m.cwd = name
+						for width := 1; width <= 160; width++ {
+							bar := m.renderHelpBar(width)
+							if strings.ContainsAny(bar, "\r\n") || lipgloss.Width(bar) > width || !strings.HasSuffix(strings.TrimSpace(stripANSI(bar)), "●") {
+								t.Fatalf("pane %d, inputs %v, recall %v, feedback %d, folder %q, width %d: %q", pane, withInputs, recall, feedback, name, width, bar)
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestHelpBarThresholds(t *testing.T) {
+	m := newModel()
+	m.cwd = "jutsu"
+	m.categories = []Category{{Commands: []Command{{Name: "status"}}}}
+	if got := stripANSI(m.renderHelpBar(82)); !strings.HasSuffix(got, "📂 jutsu  ● ") {
+		t.Fatalf("basic composer at 82: %q", got)
+	}
+
+	m = barInputModel(t)
+	m.cwd = "jutsu"
+	m.focusPane = focusFlags
+	m.lastCmd = &commandSnapshot{}
+	if got := stripANSI(m.renderHelpBar(119)); !strings.HasSuffix(got, "📂 jutsu  ● ") {
+		t.Errorf("busiest bar at 119: %q", got)
+	}
+	if got := stripANSI(m.renderHelpBar(109)); !strings.HasSuffix(got, " spc  toggle ● ") {
+		t.Errorf("busiest bar at 109: %q", got)
+	}
+	if got := stripANSI(m.renderHelpBar(108)); !strings.HasSuffix(got, "… ● ") || strings.Contains(got, "📂") {
+		t.Errorf("busiest bar at 108: %q", got)
+	}
+	m.focusPane = focusOutput
+	for _, failed := range []bool{false, true} {
+		m.copyFlash, m.copyErrorFlash = !failed, failed
+		want := "✓ copied"
+		if failed {
+			want = "✗ copy failed"
+		}
+		if got := stripANSI(m.renderHelpBar(80)); !strings.Contains(got, want) || !strings.HasSuffix(got, "● ") {
+			t.Errorf("copy feedback at 80: %q", got)
+		}
+	}
+}
+
+func TestBusyHelpBarKeepsFrameHeight(t *testing.T) {
+	for _, size := range [][2]int{{80, 24}, {100, 30}} {
+		for _, update := range []string{"", "v1.2.4"} {
+			m := barInputModel(t)
+			m.cwd = "jutsu-a-long-folder-name"
+			m.focusPane = focusFlags
+			m.lastCmd = &commandSnapshot{}
+			m.width, m.height = size[0], size[1]
+			m.latestReleaseVersion = update
+			m.layoutViewports()
+			if got := lipgloss.Height(m.renderContentFrame()); got != m.height {
+				t.Errorf("%dx%d, update %q: frame has %d rows, want %d", m.width, m.height, update, got, m.height)
+			}
+		}
 	}
 }
