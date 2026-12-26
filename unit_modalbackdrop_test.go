@@ -114,8 +114,9 @@ func TestAboutModalFreezesBackdropAndReleasesOnClose(t *testing.T) {
 	m := newModel()
 	m.width, m.height = 120, 40
 	m.focusPane = focusCategories
-	m.catIdx, m.cmdIdx, m.flagIdx = 0, 1, 0
-	preCatIdx := m.catIdx
+	focusCommand(t, &m, "log", "")
+	m.flagIdx = 0
+	preCatIdx, preCmdIdx := m.catIdx, m.cmdIdx
 
 	next, _ := m.Update(tea.KeyPressMsg{Code: '?', Text: "?"})
 	opened := next.(mainModel)
@@ -133,18 +134,18 @@ func TestAboutModalFreezesBackdropAndReleasesOnClose(t *testing.T) {
 	// Mutating representative live state while the modal is open must not
 	// alter what the backdrop renders: toggle a flag in place (the deep-copy
 	// hazard) and move the category cursor.
-	wantFrozen := opened.categories[0].Commands[1].Flags[0].Selected
+	wantFrozen := opened.currentFlags()[0].Selected
 	opened.toggleFlag()
-	if opened.categories[0].Commands[1].Flags[0].Selected == wantFrozen {
+	if opened.currentFlags()[0].Selected == wantFrozen {
 		t.Fatal("test setup: toggleFlag() did not actually change the live flag")
 	}
 	opened.catIdx = 1
 	if opened.backdrop.catIdx != preCatIdx {
 		t.Errorf("backdrop.catIdx changed to %d after live mutation; want frozen %d", opened.backdrop.catIdx, preCatIdx)
 	}
-	if opened.backdrop.categories[0].Commands[1].Flags[0].Selected != wantFrozen {
+	if got := opened.backdrop.categories[preCatIdx].Commands[preCmdIdx].Flags[0].Selected; got != wantFrozen {
 		t.Errorf("backdrop flag.Selected changed to %v after live toggleFlag(); want frozen %v",
-			opened.backdrop.categories[0].Commands[0].Flags[0].Selected, wantFrozen)
+			got, wantFrozen)
 	}
 
 	// The rendered modal must still show the original backdrop frame.
@@ -188,7 +189,8 @@ func TestModalViewRendersOverBackdropFrame(t *testing.T) {
 func TestFreezeBackdropIsolatesCategoryFlagMutation(t *testing.T) {
 	m := newModel()
 	m.width, m.height = 120, 40
-	m.catIdx, m.cmdIdx, m.flagIdx = 0, 1, 0
+	focusCommand(t, &m, "log", "")
+	m.flagIdx = 0
 
 	flags := m.currentFlags()
 	if len(flags) == 0 {
