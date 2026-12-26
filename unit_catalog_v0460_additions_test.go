@@ -139,6 +139,59 @@ func TestJJ0460GitPushSingleRemoteArgvIsPreserved(t *testing.T) {
 	}
 }
 
+func TestJJ0460GitPushFlagClashes(t *testing.T) {
+	specific := []string{"-b", "-t", "-r", "-c", "--named"}
+	bulk := []string{"--all", "--tracked", "--deleted"}
+	modifiers := []string{"--remote", "--dry-run", "-o", "--allow-empty-description", "--allow-private", "--allow-conflicts"}
+	values := slices.Concat(specific, bulk, modifiers)
+
+	for _, first := range values {
+		for _, second := range values {
+			if first == second {
+				continue
+			}
+			t.Run(first+"_then_"+second, func(t *testing.T) {
+				m := newModel()
+				focusCommand(t, &m, "git", "push")
+				flags := m.currentFlags()
+				for _, value := range []string{first, second} {
+					idx := slices.IndexFunc(flags, func(f Flag) bool { return f.Value == value })
+					if idx < 0 {
+						t.Fatalf("git push flag %s missing", value)
+					}
+					toggleFlagAt(flags, idx, m.inputs)
+					if !flags[idx].Selected {
+						t.Fatalf("toggling %s did not select it", value)
+					}
+					if value == first && flags[idx].RequiresInput {
+						input := m.inputs[flags[idx].Name]
+						input.SetValue("example")
+						m.inputs[flags[idx].Name] = input
+					}
+				}
+
+				clash := (slices.Contains(specific, first) && slices.Contains(bulk, second)) ||
+					(slices.Contains(bulk, first) && slices.Contains(specific, second)) ||
+					(first == "--all" && second == "--tracked") ||
+					(first == "--tracked" && second == "--all")
+				previous := findFlag(flags, first)
+				if previous.Selected != !clash {
+					t.Errorf("%s selected = %v after selecting %s, want %v", first, previous.Selected, second, !clash)
+				}
+				if previous.RequiresInput {
+					want := "example"
+					if clash {
+						want = ""
+					}
+					if got := m.inputs[previous.Name].Value(); got != want {
+						t.Errorf("%s input = %q after selecting %s, want %q", first, got, second, want)
+					}
+				}
+			})
+		}
+	}
+}
+
 func TestJJ0460FileCommandsGroupedByEffect(t *testing.T) {
 	for _, tc := range []struct{ category, sub string }{
 		{"View", "search"}, {"Rewrite", "edit"}, {"Rewrite", "delete"}, {"Change", "track"},
