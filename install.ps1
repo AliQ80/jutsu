@@ -31,11 +31,37 @@ function Add-JutsuPathEntry([string]$Existing, [string]$Directory) {
 }
 
 function Get-JutsuUserPath {
-    return [Environment]::GetEnvironmentVariable('Path', 'User')
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+    if ($null -eq $key) { return }
+    try {
+        return $key.GetValue('Path', $null, [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    } finally {
+        $key.Dispose()
+    }
+}
+
+function Send-JutsuEnvironmentChange {
+    # Deleting an unused name makes .NET broadcast WM_SETTINGCHANGE without changing PATH.
+    [Environment]::SetEnvironmentVariable(
+        ('JUTSU_INSTALLER_REFRESH_' + [Guid]::NewGuid()), [System.Management.Automation.Language.NullString]::Value, 'User')
 }
 
 function Set-JutsuUserPath([string]$Value) {
-    [Environment]::SetEnvironmentVariable('Path', $Value, 'User')
+    $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+    try {
+        $kind = [Microsoft.Win32.RegistryValueKind]::ExpandString
+        if ($key.GetValueNames() -contains 'Path') { $kind = $key.GetValueKind('Path') }
+        $key.SetValue('Path', $Value, $kind)
+    } finally {
+        $key.Dispose()
+    }
+    Send-JutsuEnvironmentChange
+}
+
+function Update-JutsuUserPath([string]$Directory) {
+    $userPath = Get-JutsuUserPath
+    $updated = Add-JutsuPathEntry $userPath $Directory
+    if ($updated -cne $userPath) { Set-JutsuUserPath $updated }
 }
 
 function Install-Jutsu {
@@ -93,9 +119,7 @@ function Install-Jutsu {
         }
         Write-Host "Installed Jutsu $Version to $destination"
         try {
-            $userPath = Get-JutsuUserPath
-            $updated = Add-JutsuPathEntry $userPath $InstallDir
-            if ($updated -cne $userPath) { Set-JutsuUserPath $updated }
+            Update-JutsuUserPath $InstallDir
             $env:Path = Add-JutsuPathEntry $env:Path $InstallDir
         } catch {
             throw "Jutsu is installed at '$destination', but PATH setup failed. Add '$InstallDir' to your user PATH manually and reopen your terminal. $($_.Exception.Message)"
