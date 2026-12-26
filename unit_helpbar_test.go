@@ -33,6 +33,7 @@ func TestHelpBarInheritsTerminalBackground(t *testing.T) {
 
 func TestHelpBarRightPadding(t *testing.T) {
 	m := newModel()
+	m.cwd = "jutsu"
 	m.focusPane = focusCategories
 
 	got := m.renderHelpBar(120)
@@ -58,6 +59,7 @@ func TestHelpBarRightPadding(t *testing.T) {
 
 func TestHelpBarNarrowWidth(t *testing.T) {
 	m := newModel()
+	m.cwd = "jutsu"
 	m.focusPane = focusCategories
 
 	// Smallest width that renders on a single line: the internal gap is
@@ -101,6 +103,7 @@ func TestHelpBarNarrowWidth(t *testing.T) {
 
 func TestHelpBarOutputPaneHints(t *testing.T) {
 	m := newModel()
+	m.cwd = "jutsu"
 	m.focusPane = focusOutput
 
 	got := stripANSI(m.renderHelpBar(120))
@@ -119,6 +122,7 @@ func TestHelpBarOutputPaneHints(t *testing.T) {
 
 func TestHelpBarDocsPaneHints(t *testing.T) {
 	m := newModel()
+	m.cwd = "jutsu"
 	m.focusPane = focusDocs
 
 	got := stripANSI(m.renderHelpBar(120))
@@ -135,6 +139,7 @@ func TestHelpBarDocsPaneHints(t *testing.T) {
 
 func TestHelpBarInputsPaneHints(t *testing.T) {
 	m := newModel()
+	m.cwd = "jutsu"
 	m.focusPane = focusInputs
 
 	got := stripANSI(m.renderHelpBar(120))

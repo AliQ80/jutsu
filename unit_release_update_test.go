@@ -241,6 +241,7 @@ func TestRenderUpdateRowVariants(t *testing.T) {
 func renderFrameForUpdate(t *testing.T, version string, width, height int) string {
 	t.Helper()
 	m := newModel()
+	m.cwd = "jutsu"
 	m.width, m.height = width, height
 	m.latestReleaseVersion = version
 	return m.renderContentFrame()

@@ -1,10 +1,8 @@
-// gen-descriptions rewrites the Description fields in jj_commands.go using
-// `jj util markdown-help` as the source of truth. That subcommand renders
-// every paragraph as a single flowing line (blank line = paragraph break),
-// unlike `jj <cmd> --help` which hard-wraps prose to the terminal width.
-// Nothing else in jj_commands.go (Value, Mandatory, ConflictingFlags, Alias,
-// ...) is touched: only Description string literals are replaced in place,
-// by byte-splicing the original source, so unrelated formatting survives.
+// gen-descriptions updates descriptions, subcommand summaries, required usage
+// and existing flag aliases in jj_commands.go using `jj util markdown-help`.
+// That command provides flowing paragraphs, unlike terminal-width `jj --help`.
+// The generator replaces these string literals in place to preserve unrelated
+// formatting.
 package main
 
 import (

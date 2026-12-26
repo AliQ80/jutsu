@@ -80,6 +80,7 @@ func TestPaneRowsNoInputs(t *testing.T) {
 func TestRenderMainFrameHeights(t *testing.T) {
 	for _, height := range []int{24, 40, 60} {
 		m := newModel()
+		m.cwd = "jutsu"
 		m.width, m.height = 120, height
 	outer:
 		for ci := range m.categories {

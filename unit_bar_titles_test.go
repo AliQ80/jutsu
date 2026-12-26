@@ -118,6 +118,7 @@ func TestInputBarTitlesAndScrolling(t *testing.T) {
 func TestCommandBarInEveryView(t *testing.T) {
 	for _, mode := range []int{focusCategories, focusOutput, focusDocs} {
 		m := barInputModel(t)
+		m.cwd = "jutsu"
 		m.focusPane = mode
 		m.outputEnlarged = mode == focusOutput
 		m.docsEnlarged = mode == focusDocs
