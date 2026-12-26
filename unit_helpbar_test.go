@@ -100,7 +100,7 @@ func TestHelpBarOutputPaneHints(t *testing.T) {
 			t.Fatalf("output help bar still shows %q hint", removed)
 		}
 	}
-	for _, kept := range []string{"enlarge", "copy", "back", "finalize", "global", "about", "quit"} {
+	for _, kept := range []string{"enlarge", "copy", "compose", "command", "global", "about", "quit"} {
 		if !strings.Contains(got, kept) {
 			t.Fatalf("output help bar lost %q hint", kept)
 		}
@@ -117,7 +117,7 @@ func TestHelpBarDocsPaneHints(t *testing.T) {
 	if strings.Contains(got, "scroll") {
 		t.Fatal("docs help bar still shows the scroll hint")
 	}
-	for _, kept := range []string{"enlarge", "copy", "finalize", "back", "global", "about"} {
+	for _, kept := range []string{"enlarge", "copy", "command", "compose", "global", "about"} {
 		if !strings.Contains(got, kept) {
 			t.Fatalf("docs help bar lost %q hint", kept)
 		}
@@ -134,7 +134,7 @@ func TestHelpBarInputsPaneHints(t *testing.T) {
 	if strings.Contains(got, "navigate") {
 		t.Fatal("inputs help bar still shows the navigate hint")
 	}
-	for _, kept := range []string{"next", "finalize", "back"} {
+	for _, kept := range []string{"next", "command", "compose"} {
 		if !strings.Contains(got, kept) {
 			t.Fatalf("inputs help bar lost %q hint", kept)
 		}
@@ -167,7 +167,7 @@ func TestHelpBarComposerHintOrder(t *testing.T) {
 	m.focusPane = focusCategories
 
 	got := helpBarHints(t, m)
-	want := []string{"d/D docs", "o/O output", "tab finalize", "g global", "? about", "q quit", "i inputs"}
+	want := []string{"d/D docs", "o/O output", "tab command", "g global", "? about", "q quit", "i inputs"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("composer help bar hints = %v, want %v", got, want)
 	}
@@ -178,7 +178,7 @@ func TestHelpBarOutputHintOrder(t *testing.T) {
 	m.focusPane = focusOutput
 
 	got := helpBarHints(t, m)
-	want := []string{"O enlarge", "c copy", "tab finalize", "esc back", "g global", "? about", "q quit", "i inputs"}
+	want := []string{"O enlarge", "c copy", "tab command", "esc compose", "g global", "? about", "q quit", "i inputs"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("output help bar hints = %v, want %v", got, want)
 	}
@@ -189,7 +189,7 @@ func TestHelpBarDocsHintOrder(t *testing.T) {
 	m.focusPane = focusDocs
 
 	got := helpBarHints(t, m)
-	want := []string{"D enlarge", "c copy", "tab finalize", "esc back", "g global", "? about", "q quit", "i inputs"}
+	want := []string{"D enlarge", "c copy", "tab command", "esc compose", "g global", "? about", "q quit", "i inputs"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("docs help bar hints = %v, want %v", got, want)
 	}
@@ -200,7 +200,7 @@ func TestHelpBarCmdBarHintOrder(t *testing.T) {
 	m.focusPane = focusCmdBar
 
 	got := helpBarHints(t, m)
-	want := []string{"enter execute", "c copy", "esc back", "g global", "? about", "q quit", "i inputs"}
+	want := []string{"enter execute", "c copy", "esc compose", "g global", "? about", "q quit", "i inputs"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("command-bar help bar hints = %v, want %v", got, want)
 	}
@@ -211,7 +211,7 @@ func TestHelpBarInputsHintOrder(t *testing.T) {
 	m.focusPane = focusInputs
 
 	got := helpBarHints(t, m)
-	want := []string{"enter next", "tab finalize", "esc back"}
+	want := []string{"enter next", "tab command", "esc compose"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("inputs help bar hints = %v, want %v", got, want)
 	}
@@ -269,7 +269,7 @@ func TestHelpBarContextualHintOrder(t *testing.T) {
 
 	got := helpBarHints(t, m)
 	want := []string{
-		"d/D docs", "o/O output", "tab finalize", "g global", "? about", "q quit",
+		"d/D docs", "o/O output", "tab command", "g global", "? about", "q quit",
 		"i inputs", "r recall", "spc toggle",
 	}
 	if !slices.Equal(got, want) {
@@ -383,11 +383,11 @@ func TestHelpBarThresholds(t *testing.T) {
 	if got := stripANSI(m.renderHelpBar(119)); !strings.HasSuffix(got, "📂 jutsu  ● ") {
 		t.Errorf("busiest bar at 119: %q", got)
 	}
-	if got := stripANSI(m.renderHelpBar(109)); !strings.HasSuffix(got, " spc  toggle ● ") {
-		t.Errorf("busiest bar at 109: %q", got)
-	}
-	if got := stripANSI(m.renderHelpBar(108)); !strings.HasSuffix(got, "… ● ") || strings.Contains(got, "📂") {
+	if got := stripANSI(m.renderHelpBar(108)); !strings.HasSuffix(got, " spc  toggle ● ") {
 		t.Errorf("busiest bar at 108: %q", got)
+	}
+	if got := stripANSI(m.renderHelpBar(107)); !strings.HasSuffix(got, "… ● ") || strings.Contains(got, "📂") {
+		t.Errorf("busiest bar at 107: %q", got)
 	}
 	m.focusPane = focusOutput
 	for _, failed := range []bool{false, true} {

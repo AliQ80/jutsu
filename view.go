@@ -738,15 +738,15 @@ func (m mainModel) renderHelpBar(width int) string {
 	// Base entries depend on focus pane.
 	switch m.focusPane {
 	case focusOutput:
-		entries = []entry{{"O", "enlarge"}, {"c", "copy"}, {"tab", "finalize"}, {"esc", "back"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
+		entries = []entry{{"O", "enlarge"}, {"c", "copy"}, {"tab", "command"}, {"esc", "compose"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
 	case focusDocs:
-		entries = []entry{{"D", "enlarge"}, {"c", "copy"}, {"tab", "finalize"}, {"esc", "back"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
+		entries = []entry{{"D", "enlarge"}, {"c", "copy"}, {"tab", "command"}, {"esc", "compose"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
 	case focusCmdBar:
-		entries = []entry{{"enter", "execute"}, {"c", "copy"}, {"esc", "back"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
+		entries = []entry{{"enter", "execute"}, {"c", "copy"}, {"esc", "compose"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
 	case focusInputs:
-		entries = []entry{{"enter", "next"}, {"tab", "finalize"}, {"esc", "back"}}
+		entries = []entry{{"enter", "next"}, {"tab", "command"}, {"esc", "compose"}}
 	default: // composer panes 0-3
-		entries = []entry{{"d/D", "docs"}, {"o/O", "output"}, {"tab", "finalize"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
+		entries = []entry{{"d/D", "docs"}, {"o/O", "output"}, {"tab", "command"}, {"g", "global"}, {"?", "about"}, {"q", "quit"}}
 	}
 
 	// Append picker hint when a SORT_KEY input is focused.

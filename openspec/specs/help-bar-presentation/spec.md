@@ -77,9 +77,9 @@ When the hints do not fit beside the jj status mark after the folder name is hid
 - **WHEN** the flags pane has focus, the inputs, recall and toggle hints are all available, and the terminal is 80 columns wide
 - **THEN** the bar shows the hints from the left in their usual order, ends them with `…`, and still shows the jj status mark
 
-#### Scenario: Busiest hints from 109 columns
+#### Scenario: Busiest hints from 108 columns
 
-- **WHEN** the same hints are available and the terminal is 109 columns wide
+- **WHEN** the same hints are available and the terminal is 108 columns wide
 - **THEN** every hint is complete
 
 ### Requirement: Copy feedback stays visible

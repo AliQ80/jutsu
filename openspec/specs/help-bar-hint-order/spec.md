@@ -8,32 +8,32 @@ Provides a predictable, scannable keyboard-help presentation across every main f
 
 ### Requirement: Help hints SHALL use a consistent priority order
 
-The help bar SHALL order visible hints by semantic priority: pane-specific actions first, copy or content actions second, forward progression (`finalize`) third, backward navigation (`back`) fourth, and global actions (`global`, `about`, `quit`) last. Hints that do not apply to the focused context SHALL be omitted without disturbing the relative order of the remaining hints.
+The help bar SHALL order visible hints by semantic priority: pane-specific actions first, copy or content actions second, forward progression (`command`) third, backward navigation (`compose`) fourth, and global actions (`global`, `about`, `quit`) last. Hints that do not apply to the focused context SHALL be omitted without disturbing the relative order of the remaining hints.
 
 #### Scenario: Composer pane hint order
 
 - **WHEN** focus is in a composer pane with no contextual hints active
-- **THEN** the hints appear in this order: `d/D docs`, `o/O output`, `tab finalize`, `g global`, `? about`, `q quit`
+- **THEN** the hints appear in this order: `d/D docs`, `o/O output`, `tab command`, `g global`, `? about`, `q quit`
 
 #### Scenario: Output pane hint order
 
 - **WHEN** focus is in the output pane
-- **THEN** the hints appear in this order: `O enlarge`, `c copy`, `tab finalize`, `esc back`, `g global`, `? about`, `q quit`
+- **THEN** the hints appear in this order: `O enlarge`, `c copy`, `tab command`, `esc compose`, `g global`, `? about`, `q quit`
 
 #### Scenario: Docs pane hint order
 
 - **WHEN** focus is in the docs pane
-- **THEN** the hints appear in this order: `D enlarge`, `c copy`, `tab finalize`, `esc back`, `g global`, `? about`, `q quit`
+- **THEN** the hints appear in this order: `D enlarge`, `c copy`, `tab command`, `esc compose`, `g global`, `? about`, `q quit`
 
 #### Scenario: Command-bar hint order
 
 - **WHEN** focus is in the command bar
-- **THEN** the hints appear in this order: `enter execute`, `c copy`, `esc back`, `g global`, `? about`, `q quit`
+- **THEN** the hints appear in this order: `enter execute`, `c copy`, `esc compose`, `g global`, `? about`, `q quit`
 
 #### Scenario: Inputs pane hint order
 
 - **WHEN** focus is in the inputs pane
-- **THEN** the hints appear in this order: `enter next`, `tab finalize`, `esc back`
+- **THEN** the hints appear in this order: `enter next`, `tab command`, `esc compose`
 
 ### Requirement: Contextual hints SHALL be grouped after base hints
 

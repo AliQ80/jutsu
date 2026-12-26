@@ -14,7 +14,7 @@ When the docs pane is focused, the help bar MUST omit the scroll hint while reta
 
 - **WHEN** focus is on the docs pane
 - **THEN** the help bar does not display the `scroll` hint
-- **AND** the docs, enlarge, copy, finalize, back, global, and about hints remain available when applicable
+- **AND** the docs, enlarge, copy, command, compose, global, and about hints remain available when applicable
 
 ### Requirement: Output help bar omits viewport movement guidance
 
@@ -24,7 +24,7 @@ When the output pane is focused, the help bar MUST omit both the scroll and pan 
 
 - **WHEN** focus is on the output pane
 - **THEN** the help bar does not display the `scroll` or `pan` hints
-- **AND** the enlarge, copy, back, finalize, global, about, and quit hints remain available when applicable
+- **AND** the enlarge, copy, compose, command, global, about, and quit hints remain available when applicable
 
 ### Requirement: Input help bar omits row navigation guidance
 
@@ -34,4 +34,4 @@ When the input pane is focused, the help bar MUST omit the navigate hint while r
 
 - **WHEN** focus is on the input pane
 - **THEN** the help bar does not display the `navigate` hint
-- **AND** the next, finalize, and back hints remain available
+- **AND** the next, command, and compose hints remain available
