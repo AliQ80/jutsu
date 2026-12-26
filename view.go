@@ -596,7 +596,10 @@ func (m mainModel) renderRightPane(width, height int) string {
 	if m.outputEnlargedActive() {
 		title = "OUTPUT (ENLARGED)"
 	}
+	// The side borders and padding use four columns.
+	title = ansi.Truncate(title, max(0, width-4), "")
 	titleBox := tStyle.Width(width).Align(lipgloss.Center).Render(headerStyle.Render(title))
+	content = outputClipStyle.MaxWidth(max(1, width-4)).Render(content)
 	contentBox := cStyle.Width(width).Height(height - 3).Render(content)
 
 	return lipgloss.JoinVertical(lipgloss.Left, titleBox, contentBox)

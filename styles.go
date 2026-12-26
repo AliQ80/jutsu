@@ -110,6 +110,8 @@ var (
 					PaddingLeft(1).
 					PaddingRight(1)
 
+	outputClipStyle = lipgloss.NewStyle()
+
 	commandBarActiveStyle = lipgloss.NewStyle().
 				BorderStyle(cmdBarBorderThick).
 				BorderForeground(colorGreen).

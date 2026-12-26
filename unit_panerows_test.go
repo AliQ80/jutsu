@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"charm.land/lipgloss/v2"
@@ -114,5 +116,54 @@ func TestRenderMainFrameHeights(t *testing.T) {
 		if got := lipgloss.Height(m.renderMainFrame()); got != height {
 			t.Errorf("h=%d: frame renders %d rows, want %d", height, got, height)
 		}
+	}
+}
+
+func TestRenderMainFrameFitsNarrowOutput(t *testing.T) {
+	manyLines := make([]string, 80)
+	for i := range manyLines {
+		manyLines[i] = "x"
+	}
+	for _, tc := range []struct {
+		name    string
+		lines   []string
+		running bool
+	}{
+		{name: "empty"},
+		{name: "many lines", lines: manyLines},
+		{name: "long line", lines: []string{strings.Repeat("x", 80)}},
+		{name: "wide characters", lines: []string{strings.Repeat("界🚀", 40)}},
+		{name: "running", running: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for _, height := range []int{24, 40} {
+				for width := 90; width <= 112; width++ {
+					t.Run(fmt.Sprintf("%dx%d", width, height), func(t *testing.T) {
+						m := newModel()
+						m.cwd = "jutsu"
+						m.width, m.height = width, height
+						m.running = tc.running
+						m.setOutputLines(tc.lines)
+						m.layoutViewports()
+
+						frame := stripANSI(m.renderMainFrame())
+						rows := strings.Split(frame, "\n")
+						if len(rows) != height {
+							t.Errorf("frame has %d rows, want %d", len(rows), height)
+						}
+						if got := lipgloss.Width(frame); got > width {
+							t.Errorf("frame is %d columns wide, want at most %d", got, width)
+						}
+						wantHelp := strings.TrimSpace(stripANSI(m.renderHelpBar(width)))
+						if len(rows) < height || strings.TrimSpace(rows[height-1]) != wantHelp {
+							t.Error("last terminal row does not show the help bar")
+						}
+						if width == 95 && !strings.Contains(rows[1], "OUTPUT") {
+							t.Errorf("full OUTPUT title missing from %q", rows[1])
+						}
+					})
+				}
+			}
+		})
 	}
 }
