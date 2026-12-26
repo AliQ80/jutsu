@@ -5,10 +5,10 @@ import (
 	"testing"
 )
 
-// TestCompatJJVersionIsV0460 pins the compatibility badge target to jj 0.46.0.
-func TestCompatJJVersionIsV0460(t *testing.T) {
-	if compatJJVersion != "0.46.0" {
-		t.Errorf("compatJJVersion = %q, want %q", compatJJVersion, "0.46.0")
+// TestCompatJJVersionIsV0471 pins the compatibility badge target to jj 0.47.1.
+func TestCompatJJVersionIsV0471(t *testing.T) {
+	if compatJJVersion != "0.47.1" {
+		t.Errorf("compatJJVersion = %q, want %q", compatJJVersion, "0.47.1")
 	}
 }
 
@@ -17,13 +17,14 @@ func TestVersionBadgeShowsStatus(t *testing.T) {
 		version string
 		want    string
 	}{
-		{"jj 0.46.0", versionGreenStyle.Render("●")},
-		{"jj 0.46.0-7d382314", versionGreenStyle.Render("●")},
+		{"jj 0.47.0", versionGreenStyle.Render("●")},
+		{"jj 0.47.0-7d382314", versionGreenStyle.Render("●")},
 		{"jj 0.45.0-12345678", versionRedStyle.Render("▲")},
-		{"jj 0.47.1-12345678", versionRedStyle.Render("▲")},
+		{"jj 0.47.1-12345678", versionGreenStyle.Render("●")},
 		{"jj unreadable-12345678", helpDescStyle.Render("●")},
-		{"jj 0.46.1", versionGreenStyle.Render("●")},
-		{"jj 0.47.1", versionRedStyle.Render("▲")},
+		{"jj 0.46.0", versionRedStyle.Render("▲")},
+		{"jj 0.48.0", versionRedStyle.Render("▲")},
+		{"jj 0.47.1", versionGreenStyle.Render("●")},
 		{"jj 0.45.0", versionRedStyle.Render("▲")},
 		{"", helpDescStyle.Render("●")},
 		{"unreadable", helpDescStyle.Render("●")},
@@ -43,9 +44,10 @@ func TestJJCompatibility(t *testing.T) {
 		version string
 		want    jjCompatibility
 	}{
-		{"jj 0.46.0", jjWorks},
-		{"0.46.1", jjWorks},
-		{"0.47.1", jjNewer},
+		{"jj 0.47.0", jjWorks},
+		{"0.47.1", jjWorks},
+		{"0.46.0", jjOlder},
+		{"0.48.0", jjNewer},
 		{"0.45.0", jjOlder},
 		{"1.0.0", jjNewer},
 		{"", jjUnknown},

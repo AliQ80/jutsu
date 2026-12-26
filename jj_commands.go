@@ -227,7 +227,7 @@ func loadCategories() []Category {
 						},
 						{
 							Summary: "Search for content in files", Name: "search",
-							Description: "Search for content in files\n\nPrints each line that matches the specified pattern, prefixed by the file path. Use `--name-only` to print only the file paths.\n\nThis is an early version of the command. It does not search files concurrently.",
+							Description: "Search for content in files\n\nPrints each line that matches the specified pattern, prefixed by the file path. Use `--name-only` to print only the file paths.",
 							Args: []Arg{
 								{Name: "FILESETS", Description: "Only search files matching these prefixes (instead of all files)", Variadic: true},
 							},
@@ -236,6 +236,8 @@ func loadCategories() []Category {
 								{Name: "revision", Description: "The revision to search files in\n\nDefault value: `@`", Value: "-r", RequiresInput: true, InputType: "REVSET"},
 								{Name: "name-only", Description: "Print only the paths of files that contain a match, not the matched lines", Value: "--name-only", ConflictingFlags: []string{"-n"}},
 								{Name: "line-number", Description: "Prefix each matched line with its 1-based line number within the file", Value: "-n", ConflictingFlags: []string{"--name-only"}},
+								{Name: "binary-as-text", Description: "Treat binary files as text, matching and printing raw bytes even if they contain null bytes", Value: "--binary-as-text", ConflictingFlags: []string{"--skip-binary"}},
+								{Name: "skip-binary", Description: "Skip binary files entirely", Value: "--skip-binary", ConflictingFlags: []string{"--binary-as-text"}},
 							},
 						},
 					},
@@ -313,14 +315,14 @@ func loadCategories() []Category {
 				},
 				{
 					Name:        "resolve",
-					Description: "Resolve conflicted files with an external merge tool\n\nOnly conflicts that can be resolved with a 3-way merge are supported. See docs for merge tool configuration instructions. External merge tools will be invoked for each conflicted file one-by-one until all conflicts are resolved. To stop resolving conflicts, exit the merge tool without making any changes.\n\nNote that conflicts can also be resolved without using this command. You may edit the conflict markers in the conflicted file directly with a text editor.",
+					Description: "Resolve conflicted files with an external merge tool\n\nOnly conflicts that can be resolved with a 3-way merge are supported by most merge tools. See docs for merge tool configuration instructions. External merge tools will be invoked for each conflicted file one-by-one until all conflicts are resolved. To stop resolving conflicts, exit the merge tool without making any changes.\n\nThe built-in `:editor` tool opens the conflicted file with conflict markers in your text editor (`ui.editor`). Conflicts with any number of sides are supported, and conflict markers left in the file are kept as a partially resolved conflict.\n\nNote that conflicts can also be resolved without using this command. You may edit the conflict markers in the conflicted file directly with a text editor.",
 					Args: []Arg{
 						{Name: "FILESETS", Description: "Only resolve conflicts in these paths. You can use the `--list` argument to find paths to use here", Variadic: true},
 					},
 					Flags: []Flag{
 						{Name: "list", Description: "Instead of resolving conflicts, list all the conflicts", Value: "-l", ConflictingFlags: []string{"--tool"}},
 						{Name: "revision", Description: "Default value: `@`", Value: "-r", RequiresInput: true, InputType: "REVSET"},
-						{Name: "tool", Description: "Specify 3-way merge tool to be used\n\nThe built-in merge tools `:ours` and `:theirs` can be used to choose side #1 and side #2 of the conflict respectively.", Value: "--tool", RequiresInput: true, InputType: "TOOL", Interactive: true, ConflictingFlags: []string{"-l"}},
+						{Name: "tool", Description: "Specify 3-way merge tool to be used\n\nThe built-in merge tool `:editor` opens the conflict markers in your text editor. The built-in merge tools `:ours` and `:theirs` can be used to choose side #1 and side #2 of the conflict respectively.", Value: "--tool", RequiresInput: true, InputType: "TOOL", Interactive: true, ConflictingFlags: []string{"-l"}},
 					},
 				},
 				{
@@ -333,7 +335,6 @@ func loadCategories() []Category {
 						{Name: "from", Description: "Revision to restore from (source)", Value: "-f", RequiresInput: true, ConflictingFlags: []string{"-c"}, InputType: "REVSET"},
 						{Name: "into", Description: "Revision to restore into (destination)", Value: "-t", Alias: "to", RequiresInput: true, ConflictingFlags: []string{"-c"}, InputType: "REVSET"},
 						{Name: "changes-in", Description: "Undo the changes in a revision as compared to the merge of its parents.\n\nThis undoes the changes that can be seen with `jj diff -r REVSET`. If `REVSET` only has a single parent, this option is equivalent to `jj restore --into REVSET --from REVSET-`.\n\nThe default behavior of `jj restore` is equivalent to `jj restore --changes-in @`.", Value: "-c", RequiresInput: true, ConflictingFlags: []string{"-t", "-f"}, InputType: "REVSET"},
-						{Name: "revision", Description: "Prints an error. DO NOT USE", Value: "-r", RequiresInput: true, InputType: "REVSET"},
 						{Name: "interactive", Description: "Interactively choose which parts to restore", Value: "-i", Interactive: true},
 						{Name: "tool", Description: "Specify diff editor to be used (implies --interactive)", Value: "--tool", RequiresInput: true, InputType: "TOOL", Interactive: true},
 						{Name: "restore-descendants", Description: "Preserve the content (not the diff) when rebasing descendants", Value: "--restore-descendants"},
@@ -449,7 +450,7 @@ func loadCategories() []Category {
 				},
 				{
 					Name:        "file",
-					Description: "Edit or delete files in revisions",
+					Description: "File operations",
 					SubCmds: []SubCommand{
 						{
 							Summary: "Edit the contents of a file in a revision", Name: "edit",
@@ -555,7 +556,7 @@ func loadCategories() []Category {
 					Name:        "converge",
 					Description: "Converge divergent changes\n\nAttempts to resolve divergence by replacing two or more visible revisions for a given change with a single revision. `jj converge` evaluates the revset(s) given by the `--revisions` arg (or the `revsets.converge` setting if none are specified) and groups the resulting revisions by change ID. Change IDs with more than one revision are divergent.\n\nIf there is no divergence it returns successfully. If there is more than one divergent change it prompts the user to choose one. The command then applies heuristics to try to automatically come up with a good solution (i.e. a new revision) that replaces the divergent revisions. If the heuristics are inconclusive `jj converge` falls back to prompting the user. Use `--no-interactive` to print a warning instead of prompting the user.\n\nThe user may be prompted for any of the following: to merge revision descriptions, to choose parents for the solution, and/or (very rarely) to choose a revision author.\n\nWhen a solution is found, the new revision replaces the divergent revisions of the specific change ID (but only those matching the revsets; if there are other visible revisions for the same change ID outside the revset, those will remain and you will still have divergence, though it will be reduced). Descendants of the divergent revisions are rebased onto the solution, and local bookmarks pointing to any divergent revision are updated to point to the solution.\n\nNote that there may be file conflicts in the solution whether or not there were conflicts to begin with.\n\nThe modifications made by `jj converge` can be reviewed by `jj op show -p`. You can inspect the change evolution with `jj evolog`. If not satisfied with the result you can run `jj undo`.",
 					Flags: []Flag{
-						{Name: "revisions", Description: "The search space to look for divergent revisions\n\nIf no revisions are specified, this defaults to the `revsets.converge` setting.", Value: "-r", RequiresInput: true, InputType: "REVSETS"},
+						{Name: "revision", Description: "The search space to look for divergent revisions\n\nIf no revisions are specified, this defaults to the `revsets.converge` setting.", Value: "-r", RequiresInput: true, InputType: "REVSETS"},
 						{Name: "no-interactive", Description: "Do not prompt the user for help resolving divergence\n\nIf the command cannot solve divergence automatically it will print a warning and exit without making any changes (divergence will still be present).", Value: "--no-interactive"},
 					},
 				},
@@ -605,7 +606,7 @@ func loadCategories() []Category {
 						},
 						{
 							Summary: "Push to a Git remote", Name: "push",
-							Description: "Push to a Git remote\n\nBy default, pushes tracking bookmarks and tags pointing to `remote_bookmarks(remote=<remote>)..@`. The default can be configured via `revsets.git-push`. Use `--bookmark`/`--tag` to push specific bookmarks or tags. Use `--all` to push all bookmarks and tags. Use `--change` to generate bookmark names based on the change IDs of specific commits.\n\nWhen pushing a bookmark or tag, the command pushes all commits in the range from the remote's current position up to and including its target commit. Any descendant commits beyond the reference are not pushed.\n\nIf the local reference has changed from the last fetch, push will update the remote reference to the new position after passing safety checks. This is similar to `git push --force-with-lease` - the remote is updated only if its current state matches what Jujutsu last fetched.\n\nUnlike in Git, the remote to push to is not derived from the tracked remote bookmarks. Use `--remote` to select the remote Git repository by name. The jj CLI supports multiple remotes by repeating `--remote`; Jutsu currently composes one `--remote` value.\n\nBefore the command actually moves, creates, or deletes a remote bookmark, it makes several [safety checks]. If there is a problem, you may need to run `jj git fetch --remote <remote name>` and/or resolve some [bookmark conflicts].\n\n[safety checks]: https://docs.jj-vcs.dev/latest/bookmarks/#pushing-bookmarks-safety-checks\n\n[bookmark conflicts]: https://docs.jj-vcs.dev/latest/bookmarks/#conflicts",
+							Description: "Push to a Git remote\n\nBy default, pushes tracking bookmarks and tags pointing to `remote_bookmarks(remote=<remote>)..@`. The default can be configured via `revsets.git-push`. Use `--bookmark`/`--tag` to push specific bookmarks or tags. Use `--all` to push all bookmarks and tags. Use `--change` to generate bookmark names based on the change IDs of specific commits.\n\nWhen pushing a bookmark or tag, the command pushes all commits in the range from the remote's current position up to and including its target commit. Any descendant commits beyond the reference are not pushed.\n\nIf the local reference has changed from the last fetch, push will update the remote reference to the new position after passing safety checks. This is similar to `git push --force-with-lease` - the remote is updated only if its current state matches what Jujutsu last fetched.\n\nUnlike in Git, the remote to push to is not derived from the tracked remote bookmarks. Use `--remote` to select the remote Git repository by name. There is no option to push to multiple remotes.\n\nBefore the command actually moves, creates, or deletes a remote bookmark, it makes several [safety checks]. If there is a problem, you may need to run `jj git fetch --remote <remote name>` and/or resolve some [bookmark conflicts].\n\n[safety checks]: https://docs.jj-vcs.dev/latest/bookmarks/#pushing-bookmarks-safety-checks\n\n[bookmark conflicts]: https://docs.jj-vcs.dev/latest/bookmarks/#conflicts",
 							Flags: []Flag{
 								{Name: "bookmark", Description: "Push only this bookmark, or bookmarks matching a pattern (can be repeated)\n\nIf a bookmark isn't tracking anything yet, the remote bookmark will be tracked automatically.\n\nBy default, the specified pattern matches bookmark names with glob syntax. You can also use other [string pattern syntax].\n\n[string pattern syntax]: https://docs.jj-vcs.dev/latest/revsets/#string-patterns", Value: "-b", RequiresInput: true, InputType: "BOOKMARK"},
 								{Name: "tag", Description: "Push only this tag, or tags matching a pattern (can be repeated)\n\nIf a tag isn't tracking anything yet, the remote tag will be tracked automatically.\n\nBy default, the specified pattern matches tag names with glob syntax. You can also use other [string pattern syntax].\n\n[string pattern syntax]: https://docs.jj-vcs.dev/latest/revsets/#string-patterns", Value: "-t", RequiresInput: true, InputType: "TAG"},
@@ -727,8 +728,8 @@ func loadCategories() []Category {
 								{Name: "NAMES", Description: "Move bookmarks matching the given name patterns\n\nBy default, the specified pattern matches bookmark names with glob syntax. You can also use other [string pattern syntax].\n\n[string pattern syntax]: https://docs.jj-vcs.dev/latest/revsets/#string-patterns", Variadic: true},
 							},
 							Flags: []Flag{
-								{Name: "from", Description: "Move bookmarks from the given revisions", Value: "--from", RequiresInput: true, InputType: "REVSETS"},
-								{Name: "to", Description: "Move bookmarks to this revision\n\nDefault value: `@`", Value: "--to", RequiresInput: true, InputType: "REVSET"},
+								{Name: "from", Description: "Move bookmarks from the given revisions", Value: "-f", RequiresInput: true, InputType: "REVSETS"},
+								{Name: "to", Description: "Move bookmarks to this revision\n\nDefault value: `@`", Value: "-t", RequiresInput: true, InputType: "REVSET"},
 								{Name: "allow-backwards", Description: "Allow moving bookmarks backwards or sideways", Value: "-B"},
 							},
 						},
@@ -801,6 +802,7 @@ func loadCategories() []Category {
 						},
 						{
 							Summary: "Delete an existing bookmark and propagate the deletion to remotes on the next push", Name: "delete",
+							Alias:       "d",
 							Description: "Delete an existing bookmark and propagate the deletion to remotes on the next push\n\nRevisions referred to by the deleted bookmarks are not abandoned. To delete revisions as well as bookmarks, use `jj abandon`. For example, `jj abandon main..<bookmark>` will abandon revisions belonging to the `<bookmark>` branch (relative to the `main` branch.)\n\nIf you don't want the deletion of the local bookmark to propagate to any tracked remote bookmarks, use `jj bookmark forget` instead.",
 							Args: []Arg{
 								{Name: "NAMES", Description: "The bookmarks to delete\n\nBy default, the specified pattern matches bookmark names with glob syntax. You can also use other [string pattern syntax].\n\n[string pattern syntax]: https://docs.jj-vcs.dev/latest/revsets/#string-patterns", Variadic: true, Required: true},
@@ -968,7 +970,9 @@ func loadCategories() []Category {
 							Args: []Arg{
 								{Name: "OPERATION", Description: "The operation to revert\n\nUse `jj op log` to find an operation to revert.\n\nDefault value: `@`"},
 							},
-							Flags: []Flag{},
+							Flags: []Flag{
+								{Name: "what", Description: "What portions of the local state to restore (can be repeated)\n\nThis option is EXPERIMENTAL.\n\nDefault values: `repo`, `remote-tracking`\n\nPossible values: - `repo`: The jj repo state and local bookmarks - `remote-tracking`: The remote-tracking bookmarks. Do not restore these if you'd like to push after the undo", Value: "--what", RequiresInput: true, InputType: "WHAT"},
+							},
 						},
 						{
 							Summary: "Abandon operation history", Name: "abandon",
@@ -982,7 +986,7 @@ func loadCategories() []Category {
 							Summary: "Make an operation part of the operation log", Name: "integrate",
 							Description: "Make an operation part of the operation log\n\nBy default, operations are automatically integrated into the operation log, but `--no-integrate-operation` or internal errors may cause that to not happen. This command can then be used for making such operations part of the operation log.\n\nRunning this command on an operation that is already in the operation log (`jj op log`) has no effect.",
 							Args: []Arg{
-								{Name: "OPERATION", Description: "The operation to integrate"},
+								{Name: "OPERATION", Description: "The operation to integrate", Required: true},
 							},
 							Flags: []Flag{},
 						},
@@ -1072,7 +1076,7 @@ func loadCategories() []Category {
 						{Name: "passthrough", Description: "Pass through stdout and stderr directly to the terminal\n\nThe command's stdout and stderr are connected directly to the terminal (instead of being captured), so programs that behave differently on a TTY (e.g. colored output, progress bars) work as expected. Stdin is not inherited. Only one job is allowed since parallel jobs would interleave their output.", Value: "--passthrough"},
 						{Name: "ignore-changes", Description: "Run the command without rewriting any commits.\n\nEach revision is checked out and the command is executed, but changes made to the working copy are discarded. Useful for read-only checks (tests, linters).\n\nThis option permits running on immutable commits without passing `--ignore-immutable`.", Value: "--ignore-changes", ConflictingFlags: []string{"--restore-descendants"}},
 						{Name: "ignore-errors", Description: "Continue with remaining revisions when a command's exit code indicates failure\n\nAny changes made by a failed command will not be saved, but changes from successful commands are still applied atomically at the end.\n\nThe exit code from any failed command will not impact the exit code of `jj run` itself.", Value: "--ignore-errors"},
-						{Name: "sparse-patterns", Description: "How to handle sparse patterns when running the command. This is controlled per `jj run` invocation.\n\nIf sparse patterns were inherited in a run and a subsequent run is passed `--sparse-patterns full`, but no `--clean`, then the command will run in fully materialized workspace together with all artifacts left from the previous run.\n\nDefault value: `copy`\n\nPossible values: - `copy`: Copy all sparse patterns from the current workspace - `full`: Include all files in the new workspace - `empty`: Clear all files from the workspace (it will be empty)", Value: "--sparse-patterns", RequiresInput: true, InputType: "SPARSE_PATTERNS"},
+						{Name: "sparse-patterns", Description: "How to handle sparse patterns when running the command. This is controlled per `jj run` invocation.\n\nIf sparse patterns were inherited in a run and a subsequent run is passed `--sparse-args full`, but no `--clean`, then the command will run in fully materialized workspace together with all artifacts left from the previous run.\n\nDefault value: `copy`\n\nPossible values: - `copy`: Copy all sparse patterns from the current workspace - `full`: Include all files in the new workspace - `empty`: Clear all files from the workspace (it will be empty)", Value: "--sparse-patterns", RequiresInput: true, InputType: "SPARSE_PATTERNS"},
 					},
 				},
 				{
@@ -1125,6 +1129,11 @@ func loadCategories() []Category {
 								{Name: "PATH2", Description: "Second path to compare", Required: true},
 							},
 							Flags: []Flag{
+								{Name: "summary", Description: "For each path, show only whether it was modified, added, or deleted", Value: "-s", ConflictingFlags: []string{"--stat", "--types", "--name-only"}},
+								{Name: "stat", Description: "Show a histogram of the changes", Value: "--stat", ConflictingFlags: []string{"-s", "--types", "--name-only"}},
+								{Name: "types", Description: "For each path, show only its type before and after\n\nThe diff is shown as two letters. The first letter indicates the type before and the second letter indicates the type after. '-' indicates that the path was not present, 'F' represents a regular file, `L' represents a symlink, 'C' represents a conflict, and 'G' represents a Git submodule.", Value: "--types", ConflictingFlags: []string{"-s", "--stat", "--name-only"}},
+								{Name: "name-only", Description: "For each path, show only its path\n\nTypically useful for shell commands like: `jj diff -r @- --name-only | xargs perl -pi -e's/OLD/NEW/g`", Value: "--name-only", ConflictingFlags: []string{"-s", "--stat", "--types"}},
+
 								{Name: "git", Description: "Show a Git-format diff", Value: "--git"},
 								{Name: "color-words", Description: "Show a word-level diff with changes indicated only by color", Value: "--color-words", ConflictingFlags: []string{"--git"}},
 								{Name: "tool", Description: "Generate diff by external command\n\nA builtin format can also be specified as `:<name>`. For example, `--tool=:git` is equivalent to `--git`.", Value: "--tool", RequiresInput: true, InputType: "TOOL"},
@@ -1527,7 +1536,7 @@ func loadCategories() []Category {
 								{Name: "object-hash", Description: "Object hash algorithm for the newly created Git repository.\n\nCorresponds to `git init`'s `--object-format` option. If not given, the [git.object-hash config] determines the default value.\n\nNote that the object hash cannot currently be changed for an existing repo, and not all code forges support SHA-256 repositories yet. See also Git's [hash-function-transition] document for an in-depth explanation of the migration towards stronger hash functions.\n\n[git.object-hash config]: https://docs.jj-vcs.dev/latest/config/#default-object-hash-format [hash-function-transition]: https://git-scm.com/docs/hash-function-transition\n\nPossible values: `sha1`, `sha256`", Value: "--object-hash", RequiresInput: true, ConflictingFlags: []string{"--git-repo"}, InputType: "OBJECT_HASH"},
 								{Name: "colocate", Description: "Colocate the workspace of the Jujutsu repo with the Git repo\n\nSpecifies that the workspace of the `jj` repo should also be a valid `git` repo, allowing the use of both `jj` and `git` commands in the same directory. The workspace will contain a `.git` dir in the top-level, so regular Git tools will be able to operate on the repo.\n\n**This is the default** (and this option has no effect) unless the [`git.colocate` config] is set to `false`.\n\nThe `--colocate` option is equivalent to `--git-repo=DESTINATION`. These options are mutually exclusive.\n\n[`git.colocate` config]: https://docs.jj-vcs.dev/latest/config/#default-colocation", Value: "--colocate", ConflictingFlags: []string{"--no-colocate", "--git-repo"}},
 								{Name: "no-colocate", Description: "Disable colocation for the workspace of the Jujutsu repo with the Git repo\n\nPrevent Git tools that are unaware of `jj` and regular Git commands from operating on the repo. The Git repository that stores most of the repo data will be hidden inside a sub-directory of the `.jj` directory.\n\nSee [colocation docs] for some minor advantages of non-colocated workspaces.\n\n[colocation docs]: https://docs.jj-vcs.dev/latest/git-compatibility/#colocated-jujutsugit-workspaces", Value: "--no-colocate", ConflictingFlags: []string{"--colocate", "--git-repo"}},
-								{Name: "git-repo", Description: "Specifies a path to an **existing** git repository to be used as the backing git repo for the newly created `jj` repo.\n\nIf the specified `--git-repo` path is the same as `DESTINATION`, then a [colocated workspace] will be created, and both `jj` and `git` commands will work on the repo. The `git.colocate` setting is ignored in this case.\n\nIf the specified `--git-repo` path is outside of the given `DESTINATION`, then the Jujutsa workspace will store a reference to the external Git repository (not a colocated workspace). This option is mutually exclusive with `--collate`.\n\n[colocated workspace]: https://docs.jj-vcs.dev/latest/git-compatibility/#colocated-jujutsugit-workspaces", Value: "--git-repo", RequiresInput: true, ConflictingFlags: []string{"--colocate", "--no-colocate", "--object-hash"}, InputType: "GIT_REPO"},
+								{Name: "git-repo", Description: "Specifies a path to an **existing** git repository to be used as the backing git repo for the newly created `jj` repo.\n\nIf the specified `--git-repo` path is the same as `DESTINATION`, then a [colocated workspace] will be created, and both `jj` and `git` commands will work on the repo. The `git.colocate` setting is ignored in this case.\n\nIf the specified `--git-repo` path is outside of the given `DESTINATION`, then the Jujutsu workspace will store a reference to the external Git repository (not a colocated workspace). This option is mutually exclusive with `--colocate`.\n\n[colocated workspace]: https://docs.jj-vcs.dev/latest/git-compatibility/#colocated-jujutsugit-workspaces", Value: "--git-repo", RequiresInput: true, ConflictingFlags: []string{"--colocate", "--no-colocate", "--object-hash"}, InputType: "GIT_REPO"},
 							},
 						},
 						{
@@ -1564,14 +1573,14 @@ func loadCategories() []Category {
 					SubCmds: []SubCommand{
 						{
 							Summary: "List workspaces", Name: "list",
-							Description: "List all recorded workspaces, including unreachable paths",
+							Description: "List workspaces",
 							Flags: []Flag{
 								{Name: "template", Description: "Render each workspace using the given template\n\nAll 0-argument methods of the [`WorkspaceRef` type][WorkspaceRef] are available as keywords in the template expression. See [`jj help -k templates`][templates] for more information.\n\nThe default template can be set by the `templates.workspace_list` setting.\n\n[WorkspaceRef]: https://docs.jj-vcs.dev/latest/templates/#workspaceref-type\n\n[templates]: https://docs.jj-vcs.dev/latest/templates/", Value: "-T", RequiresInput: true, InputType: "TEMPLATE"},
 							},
 						},
 						{
 							Summary: "Show the workspace root directory", Name: "root",
-							Description: "Show the recorded workspace root directory; warns when the path is unreachable",
+							Description: "Show the workspace root directory",
 							Flags: []Flag{
 								{Name: "name", Description: "Name of the workspace (defaults to current)", Value: "--name", RequiresInput: true, InputType: "NAME"},
 							},
@@ -1595,13 +1604,13 @@ func loadCategories() []Category {
 							Summary: "Renames the current workspace", Name: "rename",
 							Description: "Renames the current workspace",
 							Args: []Arg{
-								{Name: "NEW_WORKSPACE_NAME", Description: "The name of the workspace to update to"},
+								{Name: "NEW_WORKSPACE_NAME", Description: "The name of the workspace to update to", Required: true},
 							},
 							Flags: []Flag{},
 						},
 						{
 							Summary: "Stop tracking a workspace's working-copy commit in the repo", Name: "forget",
-							Description: "Stop tracking a workspace's working-copy commit in the repo\n\nIf the workspace has a corresponding Git worktree, that worktree is removed; workspace files may be affected on disk.",
+							Description: "Stop tracking a workspace's working-copy commit in the repo\n\nThe workspace will not be touched on disk. It can be deleted from disk before or after running this command.",
 							Args: []Arg{
 								{Name: "WORKSPACES", Description: "Names of the workspaces to forget. By default, forgets only the current workspace", Variadic: true},
 							},
@@ -1710,8 +1719,8 @@ func loadCategories() []Category {
 							RequiredUsage:     "<--user|--repo|--workspace|--file <PATH>>",
 						},
 						{
-							Summary: "Find and optionally delete repo-level config directories whose repo path no longer exists", Name: "gc",
-							Description: "Find and optionally delete repo-level config directories whose repo path no longer exists",
+							Summary: "Find and optionally delete repo and workspace config directories whose paths no longer exist", Name: "gc",
+							Description: "Find and optionally delete repo and workspace config directories whose paths no longer exist",
 							Flags:       []Flag{},
 						},
 					},

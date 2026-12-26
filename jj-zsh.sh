@@ -288,6 +288,7 @@ _arguments "${_arguments_options[@]}" : \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
 '--find-good[Find the first good revision instead]' \
+'--trust-endpoints[Skip the pre-bisection checks]' \
 '--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
 '--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
 '--ignore-immutable[Allow rewriting immutable commits]' \
@@ -835,6 +836,7 @@ _arguments "${_arguments_options[@]}" : \
         case $line[1] in
             (edit)
 _arguments "${_arguments_options[@]}" : \
+'--file=[Target the config file specified by the given path]:PATH:_files' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -857,6 +859,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (e)
 _arguments "${_arguments_options[@]}" : \
+'--file=[Target the config file specified by the given path]:PATH:_files' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -1036,6 +1039,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (set)
 _arguments "${_arguments_options[@]}" : \
+'--file=[Target the config file specified by the given path]:PATH:_files' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -1060,6 +1064,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (s)
 _arguments "${_arguments_options[@]}" : \
+'--file=[Target the config file specified by the given path]:PATH:_files' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -1084,6 +1089,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (unset)
 _arguments "${_arguments_options[@]}" : \
+'--file=[Target the config file specified by the given path]:PATH:_files' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -1107,6 +1113,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (u)
 _arguments "${_arguments_options[@]}" : \
+'--file=[Target the config file specified by the given path]:PATH:_files' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -1131,6 +1138,30 @@ _arguments "${_arguments_options[@]}" : \
         esac
     ;;
 esac
+;;
+(converge)
+_arguments "${_arguments_options[@]}" : \
+'*-r+[The search space to look for divergent revisions]:REVSETS:_default' \
+'*--revision=[The search space to look for divergent revisions]:REVSETS:_default' \
+'-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--at-op=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--color=[When to colorize output]:WHEN:(always never debug auto)' \
+'*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
+'*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'(-i --interactive)--no-interactive[Do not prompt the user for help resolving divergence]' \
+'-i[No-op flag to pair with --no-interactive]' \
+'--interactive[No-op flag to pair with --no-interactive]' \
+'--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
+'--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
+'--ignore-immutable[Allow rewriting immutable commits]' \
+'--debug[Enable debug logging]' \
+'--quiet[Silence non-primary command output]' \
+'--no-pager[Disable the pager]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+&& ret=0
 ;;
 (debug)
 _arguments "${_arguments_options[@]}" : \
@@ -1859,8 +1890,8 @@ _arguments "${_arguments_options[@]}" : \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
 '--reversed[Show revisions in the opposite order (older revisions first)]' \
-'-G[Don'\''t show the graph, show a flat list of revisions]' \
-'--no-graph[Don'\''t show the graph, show a flat list of revisions]' \
+'-G[Show a flat list of revisions instead of a graph]' \
+'--no-graph[Show a flat list of revisions instead of a graph]' \
 '-p[Show patch compared to the previous version of this change]' \
 '--patch[Show patch compared to the previous version of this change]' \
 '-s[For each path, show only whether it was modified, added, or deleted]' \
@@ -1900,8 +1931,8 @@ _arguments "${_arguments_options[@]}" : \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
 '--reversed[Show revisions in the opposite order (older revisions first)]' \
-'-G[Don'\''t show the graph, show a flat list of revisions]' \
-'--no-graph[Don'\''t show the graph, show a flat list of revisions]' \
+'-G[Show a flat list of revisions instead of a graph]' \
+'--no-graph[Show a flat list of revisions instead of a graph]' \
 '-p[Show patch compared to the previous version of this change]' \
 '--patch[Show patch compared to the previous version of this change]' \
 '-s[For each path, show only whether it was modified, added, or deleted]' \
@@ -1998,6 +2029,52 @@ x\:"Make a path executable (alias\: executable)"))' \
 '*::paths -- Paths to change the executable bit for:_files' \
 && ret=0
 ;;
+(delete)
+_arguments "${_arguments_options[@]}" : \
+'-r+[The revision to delete the files in]:REVSET:_default' \
+'--revision=[The revision to delete the files in]:REVSET:_default' \
+'-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--at-op=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--color=[When to colorize output]:WHEN:(always never debug auto)' \
+'*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
+'*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'--restore-descendants[Preserve the content (not the diff) when rebasing descendants]' \
+'--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
+'--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
+'--ignore-immutable[Allow rewriting immutable commits]' \
+'--debug[Enable debug logging]' \
+'--quiet[Silence non-primary command output]' \
+'--no-pager[Disable the pager]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'*::paths -- Files or directories to delete (filesets are accepted):_files' \
+&& ret=0
+;;
+(edit)
+_arguments "${_arguments_options[@]}" : \
+'-r+[The revision to edit the file in]:REVSET:_default' \
+'--revision=[The revision to edit the file in]:REVSET:_default' \
+'-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--at-op=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--color=[When to colorize output]:WHEN:(always never debug auto)' \
+'*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
+'*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'--restore-descendants[Preserve the content (not the diff) when rebasing descendants]' \
+'--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
+'--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
+'--ignore-immutable[Allow rewriting immutable commits]' \
+'--debug[Enable debug logging]' \
+'--quiet[Silence non-primary command output]' \
+'--no-pager[Disable the pager]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+':path -- The file to edit:_files' \
+&& ret=0
+;;
 (list)
 _arguments "${_arguments_options[@]}" : \
 '-r+[The revision to list files in]:REVSET:_default' \
@@ -2038,6 +2115,8 @@ _arguments "${_arguments_options[@]}" : \
 '(-n --line-number)--name-only[Print only the paths of files that contain a match, not the matched lines]' \
 '-n[Prefix each matched line with its 1-based line number within the file]' \
 '--line-number[Prefix each matched line with its 1-based line number within the file]' \
+'(--skip-binary)--binary-as-text[Treat binary files as text, matching and printing raw bytes even if they contain null bytes]' \
+'--skip-binary[Skip binary files entirely]' \
 '--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
 '--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
 '--ignore-immutable[Allow rewriting immutable commits]' \
@@ -2172,8 +2251,8 @@ _arguments "${_arguments_options[@]}" : \
         case $line[1] in
             (upload)
 _arguments "${_arguments_options[@]}" : \
-'*-r+[The revset, selecting which revisions are sent in to Gerrit]:REVSETS:_default' \
-'*--revision=[The revset, selecting which revisions are sent in to Gerrit]:REVSETS:_default' \
+'*-r+[The revisions to upload to Gerrit]:REVSETS:_default' \
+'*--revision=[The revisions to upload to Gerrit]:REVSETS:_default' \
 '-b+[The location where your changes are intended to land]:REMOTE_BRANCH:_default' \
 '--remote-branch=[The location where your changes are intended to land]:REMOTE_BRANCH:_default' \
 '--remote=[The Gerrit remote to push to]:REMOTE:_default' \
@@ -2181,10 +2260,10 @@ _arguments "${_arguments_options[@]}" : \
 '*--cc=[CC these emails on the change (can be repeated)]:CC:_default' \
 '*-l+[Add the following labels configured by Gerrit (can be repeated)]:LABEL:_default' \
 '*--label=[Add the following labels configured by Gerrit (can be repeated)]:LABEL:_default' \
-'--topic=[Applies a topic to the change]:TOPIC:_default' \
-'*--hashtag=[Applies a hashtag to the change (can be repeated)]:HASHTAG:_default' \
-'-m+[A patch set description for the new patch set]:MESSAGE:_default' \
-'--message=[A patch set description for the new patch set]:MESSAGE:_default' \
+'--topic=[Apply a topic to the change]:TOPIC:_default' \
+'*--hashtag=[Apply a hashtag to the change (can be repeated)]:HASHTAG:_default' \
+'-m+[The description for the patch set]:MESSAGE:_default' \
+'--message=[The description for the patch set]:MESSAGE:_default' \
 '--notify=[Who to email notifications to (defaults to all)]:NOTIFY:((none\:"No emails"
 owner\:"Only the change owner is notified"
 owner-reviewers\:"Only the change owner and reviewers will be notified"
@@ -2201,15 +2280,15 @@ all\:"All relevant users, including owner, reviewers, cc'\''d, users that have s
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
-'-n[Do not actually push the changes to Gerrit]' \
-'--dry-run[Do not actually push the changes to Gerrit]' \
+'-n[Only display what will change on the remote; do not push changes to Gerrit]' \
+'--dry-run[Only display what will change on the remote; do not push changes to Gerrit]' \
 '--edit[Push the change as a change edit]' \
-'--wip[Marks the change as WIP (work in progress)]' \
-'--ready[Unmarks the change as WIP (work in progress)]' \
-'--private[Marks the change as private]' \
-'--remove-private[Unmarks the change as private]' \
-'--publish-comments[Publishes any draft comments for the given change]' \
-'--no-publish-comments[Disables publishing of any draft comments for the given change]' \
+'--wip[Mark the change as WIP (work in progress)]' \
+'--ready[Mark the change as ready (no longer work in progress)]' \
+'--private[Mark the change as private]' \
+'--remove-private[Unmark the change as private]' \
+'--publish-comments[Publish draft comments for the given change]' \
+'--no-publish-comments[Do not publish draft comments for the given change]' \
 '--submit[Directly submit the changes, bypassing code review]' \
 '--skip-validation[When --submit is provided, skip performing validations]' \
 '--merged[Create a new change, even if the change has already been merged]' \
@@ -2448,8 +2527,8 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
-'(--git-repo)--colocate[Colocate the Jujutsu repo with the git repo]' \
-'(--colocate)--no-colocate[Disable colocation of the Jujutsu repo with the git repo]' \
+'(--git-repo)--colocate[Colocate the workspace of the Jujutsu repo with the Git repo]' \
+'(--colocate)--no-colocate[Disable colocation for the workspace of the Jujutsu repo with the Git repo]' \
 '--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
 '--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
 '--ignore-immutable[Allow rewriting immutable commits]' \
@@ -2463,7 +2542,7 @@ _arguments "${_arguments_options[@]}" : \
 ;;
 (push)
 _arguments "${_arguments_options[@]}" : \
-'--remote=[The remote to push to (only named remotes are supported)]:REMOTE:_default' \
+'*--remote=[The remote(s) to push to (can be repeated)]:REMOTE:_default' \
 '*-b+[Push only this bookmark, or bookmarks matching a pattern (can be repeated)]:BOOKMARK:_default' \
 '*--bookmark=[Push only this bookmark, or bookmarks matching a pattern (can be repeated)]:BOOKMARK:_default' \
 '*-t+[Push only this tag, or tags matching a pattern (can be repeated)]:TAG:_default' \
@@ -2747,8 +2826,8 @@ _arguments "${_arguments_options[@]}" : \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
 '--reversed[Show revisions in the opposite order (older revisions first)]' \
-'-G[Don'\''t show the graph, show a flat list of revisions]' \
-'--no-graph[Don'\''t show the graph, show a flat list of revisions]' \
+'-G[Show a flat list of revisions instead of a graph]' \
+'--no-graph[Show a flat list of revisions instead of a graph]' \
 '-p[Show patch]' \
 '--patch[Show patch]' \
 '(-s --summary --stat --types --name-only --git --color-words --tool --context --ignore-all-space --ignore-space-change -G --no-graph -p --patch --reversed -T --template)--count[Print the number of commits instead of showing them]' \
@@ -2922,8 +3001,8 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
-'-G[Don'\''t show the graph, show a flat list of modified changes]' \
-'--no-graph[Don'\''t show the graph, show a flat list of modified changes]' \
+'-G[Show a flat list of modified changes instead of a graph]' \
+'--no-graph[Show a flat list of modified changes instead of a graph]' \
 '-p[Show patch of modifications to changes]' \
 '--patch[Show patch of modifications to changes]' \
 '-s[For each path, show only whether it was modified, added, or deleted]' \
@@ -2982,8 +3061,8 @@ _arguments "${_arguments_options[@]}" : \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
 '--reversed[Show operations in the opposite order (older operations first)]' \
-'-G[Don'\''t show the graph, show a flat list of operations]' \
-'--no-graph[Don'\''t show the graph, show a flat list of operations]' \
+'-G[Show a flat list of operations instead of a graph]' \
+'--no-graph[Show a flat list of operations instead of a graph]' \
 '-d[Show changes to the repository at each operation]' \
 '--op-diff[Show changes to the repository at each operation]' \
 '-p[Show patch of modifications to changes (implies --op-diff)]' \
@@ -3065,8 +3144,8 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
-'-G[Don'\''t show the graph, show a flat list of modified changes]' \
-'--no-graph[Don'\''t show the graph, show a flat list of modified changes]' \
+'-G[Show a flat list of modified changes instead of a graph]' \
+'--no-graph[Show a flat list of modified changes instead of a graph]' \
 '-p[Show patch of modifications to changes]' \
 '--patch[Show patch of modifications to changes]' \
 '(-p --patch -s --summary --stat --types --name-only --git --color-words --tool --context --ignore-all-space --ignore-space-change)--no-op-diff[Do not show operation diff]' \
@@ -3159,8 +3238,8 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
-'-G[Don'\''t show the graph, show a flat list of modified changes]' \
-'--no-graph[Don'\''t show the graph, show a flat list of modified changes]' \
+'-G[Show a flat list of modified changes instead of a graph]' \
+'--no-graph[Show a flat list of modified changes instead of a graph]' \
 '-p[Show patch of modifications to changes]' \
 '--patch[Show patch of modifications to changes]' \
 '-s[For each path, show only whether it was modified, added, or deleted]' \
@@ -3219,8 +3298,8 @@ _arguments "${_arguments_options[@]}" : \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
 '--reversed[Show operations in the opposite order (older operations first)]' \
-'-G[Don'\''t show the graph, show a flat list of operations]' \
-'--no-graph[Don'\''t show the graph, show a flat list of operations]' \
+'-G[Show a flat list of operations instead of a graph]' \
+'--no-graph[Show a flat list of operations instead of a graph]' \
 '-d[Show changes to the repository at each operation]' \
 '--op-diff[Show changes to the repository at each operation]' \
 '-p[Show patch of modifications to changes (implies --op-diff)]' \
@@ -3302,8 +3381,8 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
-'-G[Don'\''t show the graph, show a flat list of modified changes]' \
-'--no-graph[Don'\''t show the graph, show a flat list of modified changes]' \
+'-G[Show a flat list of modified changes instead of a graph]' \
+'--no-graph[Show a flat list of modified changes instead of a graph]' \
 '-p[Show patch of modifications to changes]' \
 '--patch[Show patch of modifications to changes]' \
 '(-p --patch -s --summary --stat --types --name-only --git --color-words --tool --context --ignore-all-space --ignore-space-change)--no-op-diff[Do not show operation diff]' \
@@ -3424,6 +3503,7 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'--allow-cross-workspace[Allow redoing an undo-operation that was performed in another workspace]' \
 '--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
 '--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
 '--ignore-immutable[Allow rewriting immutable commits]' \
@@ -3548,6 +3628,9 @@ _arguments "${_arguments_options[@]}" : \
 '*--revision=[The revisions to change]:REVSETS:_default' \
 '-j+[How many processes should run in parallel]:JOBS:_default' \
 '--jobs=[How many processes should run in parallel]:JOBS:_default' \
+'--sparse-patterns=[How to handle sparse patterns when running the command. This is controlled per \`jj run\` invocation]:SPARSE_PATTERNS:((copy\:"Copy all sparse patterns from the current workspace"
+full\:"Include all files in the new workspace"
+empty\:"Clear all files from the workspace (it will be empty)"))' \
 '-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
 '--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
@@ -4108,6 +4191,7 @@ _arguments "${_arguments_options[@]}" : \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'--allow-cross-workspace[Allow undoing an operation that was performed in another workspace]' \
 '--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
 '--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
 '--ignore-immutable[Allow rewriting immutable commits]' \
@@ -4253,6 +4337,40 @@ _arguments "${_arguments_options[@]}" : \
 '--no-pager[Disable the pager]' \
 '-h[Print help (see more with '\''--help'\'')]' \
 '--help[Print help (see more with '\''--help'\'')]' \
+&& ret=0
+;;
+(diff)
+_arguments "${_arguments_options[@]}" : \
+'--tool=[Generate diff by external command]:TOOL:_default' \
+'--context=[Number of lines of context to show]:CONTEXT:_default' \
+'-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--at-op=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--color=[When to colorize output]:WHEN:(always never debug auto)' \
+'*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
+'*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'--git[Show a Git-format diff]' \
+'--color-words[Show a word-level diff with changes indicated only by color]' \
+'-s[For each path, show only whether it was modified, added, or deleted]' \
+'--summary[For each path, show only whether it was modified, added, or deleted]' \
+'--stat[Show a histogram of the changes]' \
+'--types[For each path, show only its type before and after]' \
+'--name-only[For each path, show only its path]' \
+'-w[Ignore whitespace when comparing lines]' \
+'--ignore-all-space[Ignore whitespace when comparing lines]' \
+'(-w --ignore-all-space)-b[Ignore changes in amount of whitespace when comparing lines]' \
+'(-w --ignore-all-space)--ignore-space-change[Ignore changes in amount of whitespace when comparing lines]' \
+'--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
+'--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
+'--ignore-immutable[Allow rewriting immutable commits]' \
+'--debug[Enable debug logging]' \
+'--quiet[Silence non-primary command output]' \
+'--no-pager[Disable the pager]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+':path1 -- First path to compare:_files' \
+':path2 -- Second path to compare:_files' \
 && ret=0
 ;;
 (exec)
@@ -4421,6 +4539,8 @@ empty\:"Clear all files from the workspace (it will be empty)"))' \
 '--color=[When to colorize output]:WHEN:(always never debug auto)' \
 '*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
 '*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'(--no-colocate)--colocate[Create a corresponding Git worktree for this workspace]' \
+'(--colocate)--no-colocate[Do not create a Git worktree for this workspace]' \
 '--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
 '--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
 '--ignore-immutable[Allow rewriting immutable commits]' \
@@ -4471,6 +4591,26 @@ _arguments "${_arguments_options[@]}" : \
 '--no-pager[Disable the pager]' \
 '-h[Print help (see more with '\''--help'\'')]' \
 '--help[Print help (see more with '\''--help'\'')]' \
+&& ret=0
+;;
+(remove)
+_arguments "${_arguments_options[@]}" : \
+'-R+[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--repository=[Path to repository to operate on]:REPOSITORY:_files -/' \
+'--at-operation=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--at-op=[Operation to load the repo at]:AT_OPERATION:_default' \
+'--color=[When to colorize output]:WHEN:(always never debug auto)' \
+'*--config=[Additional configuration options (can be repeated)]:NAME=VALUE:_default' \
+'*--config-file=[Additional configuration files (can be repeated)]:PATH:_files' \
+'--ignore-working-copy[Don'\''t snapshot the working copy, and don'\''t update it]' \
+'--no-integrate-operation[Run the command as usual but don'\''t integrate any operations]' \
+'--ignore-immutable[Allow rewriting immutable commits]' \
+'--debug[Enable debug logging]' \
+'--quiet[Silence non-primary command output]' \
+'--no-pager[Disable the pager]' \
+'-h[Print help (see more with '\''--help'\'')]' \
+'--help[Print help (see more with '\''--help'\'')]' \
+'*::workspaces -- Names of the workspaces to remove:_default' \
 && ret=0
 ;;
 (rename)
@@ -4552,6 +4692,7 @@ _jj_commands() {
 'bookmark:Manage bookmarks \[default alias\: b\]' \
 'commit:Update the description and create a new change on top \[default alias\: ci\]' \
 'config:Manage config options' \
+'converge:Converge divergent changes' \
 'debug:Low-level commands not intended for users' \
 'describe:Update the change description or other metadata \[default alias\: desc\]' \
 'diff:Compare file contents between two revisions' \
@@ -4739,7 +4880,7 @@ _jj__subcmd__config_commands() {
     local commands; commands=(
 'edit:Start an editor on a jj config file' \
 'e:Start an editor on a jj config file' \
-'gc:Find and optionally delete repo-level config directories whose repo path no longer exists' \
+'gc:Find and optionally delete repo and workspace config directories whose paths no longer exist' \
 'get:Get the value of a given config option.' \
 'g:Get the value of a given config option.' \
 'list:List variables set in config files, along with their values' \
@@ -4787,6 +4928,11 @@ _jj__subcmd__config__subcmd__set_commands() {
 _jj__subcmd__config__subcmd__unset_commands() {
     local commands; commands=()
     _describe -t commands 'jj config unset commands' commands "$@"
+}
+(( $+functions[_jj__subcmd__converge_commands] )) ||
+_jj__subcmd__converge_commands() {
+    local commands; commands=()
+    _describe -t commands 'jj converge commands' commands "$@"
 }
 (( $+functions[_jj__subcmd__debug_commands] )) ||
 _jj__subcmd__debug_commands() {
@@ -4981,6 +5127,8 @@ _jj__subcmd__file_commands() {
     local commands; commands=(
 'annotate:Show the source change for each line of the target file' \
 'chmod:Sets or removes the executable bit for paths in the repo' \
+'delete:Delete files from the given revision' \
+'edit:Edit the contents of a file in a revision' \
 'list:List files in a revision' \
 'search:Search for content in files' \
 'show:Print contents of files in a revision' \
@@ -4998,6 +5146,16 @@ _jj__subcmd__file__subcmd__annotate_commands() {
 _jj__subcmd__file__subcmd__chmod_commands() {
     local commands; commands=()
     _describe -t commands 'jj file chmod commands' commands "$@"
+}
+(( $+functions[_jj__subcmd__file__subcmd__delete_commands] )) ||
+_jj__subcmd__file__subcmd__delete_commands() {
+    local commands; commands=()
+    _describe -t commands 'jj file delete commands' commands "$@"
+}
+(( $+functions[_jj__subcmd__file__subcmd__edit_commands] )) ||
+_jj__subcmd__file__subcmd__edit_commands() {
+    local commands; commands=()
+    _describe -t commands 'jj file edit commands' commands "$@"
 }
 (( $+functions[_jj__subcmd__file__subcmd__list_commands] )) ||
 _jj__subcmd__file__subcmd__list_commands() {
@@ -5389,6 +5547,7 @@ _jj__subcmd__util_commands() {
 'backend:Commands relating to the backend used in the current repo' \
 'completion:Print a command-line-completion script' \
 'config-schema:Print the JSON schema for the jj TOML config format' \
+'diff:Compare two files on disk' \
 'exec:Execute an external command via jj' \
 'gc:Run backend-dependent garbage collection' \
 'install-man-pages:Install Jujutsu'\''s manpages to the provided path' \
@@ -5418,6 +5577,11 @@ _jj__subcmd__util__subcmd__completion_commands() {
 _jj__subcmd__util__subcmd__config-schema_commands() {
     local commands; commands=()
     _describe -t commands 'jj util config-schema commands' commands "$@"
+}
+(( $+functions[_jj__subcmd__util__subcmd__diff_commands] )) ||
+_jj__subcmd__util__subcmd__diff_commands() {
+    local commands; commands=()
+    _describe -t commands 'jj util diff commands' commands "$@"
 }
 (( $+functions[_jj__subcmd__util__subcmd__exec_commands] )) ||
 _jj__subcmd__util__subcmd__exec_commands() {
@@ -5455,6 +5619,7 @@ _jj__subcmd__workspace_commands() {
 'add:Add a workspace' \
 'forget:Stop tracking a workspace'\''s working-copy commit in the repo' \
 'list:List workspaces' \
+'remove:Remove a workspace and its working-copy files from disk' \
 'rename:Renames the current workspace' \
 'root:Show the workspace root directory' \
 'update-stale:Update a workspace that has become stale' \
@@ -5475,6 +5640,11 @@ _jj__subcmd__workspace__subcmd__forget_commands() {
 _jj__subcmd__workspace__subcmd__list_commands() {
     local commands; commands=()
     _describe -t commands 'jj workspace list commands' commands "$@"
+}
+(( $+functions[_jj__subcmd__workspace__subcmd__remove_commands] )) ||
+_jj__subcmd__workspace__subcmd__remove_commands() {
+    local commands; commands=()
+    _describe -t commands 'jj workspace remove commands' commands "$@"
 }
 (( $+functions[_jj__subcmd__workspace__subcmd__rename_commands] )) ||
 _jj__subcmd__workspace__subcmd__rename_commands() {
