@@ -26,7 +26,7 @@ go test ./...          # Run automated tests
 go run tools/gen-descriptions/main.go  # Use `jj util markdown-help` to refresh catalog text in jj_commands.go
 ```
 
-The catalog targets jj 0.46.0. Check `jj --version` before regenerating because a newer CLI can import newer text. The generator refreshes descriptions, summaries, required usage and existing flag aliases.
+The catalog targets jj 0.47.1. Help text always comes from jj, without edits or additions by Jutsu. Check `jj --version` before regenerating because a newer CLI can import newer text. The generator refreshes descriptions, summaries, required usage and existing flag aliases.
 
 Re-run it after adding commands to `jj_commands.go`, or when moving the catalog to a newer jj.
 
@@ -100,6 +100,7 @@ The normal layout always draws all four composer panes at fixed widths. `paneRow
 
 - Mark statically interactive commands, subcommands or flags with `Interactive` in `jj_commands.go`. Use `isInteractiveInvocation()` for interactivity that depends on the current inputs or selection.
 - Route through `executeHandoff()`. Prefer a sibling terminal in a multiplexer so Jutsu keeps rendering. Use a split below Jutsu for credential prompts and a full tab/window for full-screen tools. tmux takes precedence when nested inside herdr because it owns Jutsu's terminal.
+- Run `next` and `prev` with captured output first. If jj cannot prompt for a target, retry the same arguments using a plain terminal handoff. Other failures appear in the output pane.
 - Outside a usable multiplexer, `pty_exec.go` suspends Jutsu with `tea.Exec` and uses a real pseudoterminal with bounded output capture. Use the tail after the last alternate-screen exit for full-screen tools and fall back to the status line when the tail is missing. Plain prompts can use the full capture. Cancel and join the input forwarder before Bubble Tea resumes reading. Windows uses `tea.ExecProcess` in `pty_exec_windows.go`. Keep automatic color flags out of interactive arguments.
 
 ### Multiplexer constraints

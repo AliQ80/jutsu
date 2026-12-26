@@ -343,6 +343,10 @@ func (m mainModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case execResultMsg:
+		if msg.err != nil && needsNavigationPrompt(msg.inv, msg.output) {
+			m.running = true
+			return m, tea.Batch(m.spinner.Tick, executeHandoff(msg.inv, true))
+		}
 		m.running = false
 
 		// A failed remote op may have hit a prompt the detached (no-tty) run
@@ -1611,9 +1615,10 @@ func (m *mainModel) currentRequiredFlagGroup() []string {
 // output echo. Display quoting (Flag.NeedsQuotes) is presentation-only and
 // never reaches argv.
 type jjInvocation struct {
-	argv  []string // "jj" plus its literal arguments
-	short string   // display using command/flag aliases where shorter
-	long  string   // display always using full names (clipboard)
+	commandIndex int      // index of the primary command in argv, after global options
+	argv         []string // "jj" plus its literal arguments
+	short        string   // display using command/flag aliases where shorter
+	long         string   // display always using full names (clipboard)
 }
 
 // execArgv returns the argv to launch for the captured-output path, forcing
@@ -1729,9 +1734,10 @@ func (m mainModel) buildInvocation() jjInvocation {
 	}
 
 	return jjInvocation{
-		argv:  argv,
-		short: strings.Join(shortParts, " "),
-		long:  strings.Join(longParts, " "),
+		commandIndex: 1 + len(globalArgs),
+		argv:         argv,
+		short:        strings.Join(shortParts, " "),
+		long:         strings.Join(longParts, " "),
 	}
 }
 

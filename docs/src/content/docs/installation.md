@@ -11,7 +11,7 @@ Get Jutsu up and running on your system. Before installing, ensure you meet the 
 
 To run Jutsu, your system must meet the following requirements:
 
-*   **Jujutsu (`jj`) CLI** — [Install `jj`](https://jj-vcs.github.io/jj/latest/install-and-setup/) version control system, which Jutsu composes commands for.
+*   **Jujutsu (`jj`) CLI** — [Install `jj`](https://jj-vcs.github.io/jj/latest/install-and-setup/) version control system, which Jutsu composes commands for. Jutsu supports jj 0.47. On Linux, choose jj 0.47.1 because the official 0.47.0 Linux download crashes.
 *   **Terminal Emulator** — A modern terminal emulator with:
     *   256 color support
     *   Unicode / UTF-8 encoding

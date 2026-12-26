@@ -191,18 +191,18 @@ The about modal SHALL show the installed jj version and state in words whether i
 
 #### Scenario: jj matches
 
-- **WHEN** the installed version is 0.46.0 or 0.46.1
+- **WHEN** the installed version is 0.47.0 or 0.47.1
 - **THEN** the modal shows that version and says that it works with Jutsu
 
 #### Scenario: jj is newer
 
-- **WHEN** the installed version is 0.47.1
-- **THEN** the modal shows `0.47.1` and says that it is newer than the supported 0.46.0
+- **WHEN** the installed version is 0.48.0
+- **THEN** the modal shows `0.48.0` and says that it is newer than the supported 0.47.1
 
 #### Scenario: jj is older
 
-- **WHEN** the installed version is 0.45.0
-- **THEN** the modal shows `0.45.0` and says that it is older than the supported 0.46.0
+- **WHEN** the installed version is 0.46.0
+- **THEN** the modal shows `0.46.0` and says that it is older than the supported 0.47.1
 
 #### Scenario: jj version is unknown
 

@@ -488,18 +488,10 @@ func TestCatalogDeltaDeprecatedOptions(t *testing.T) {
 	}
 
 	focusCommand(t, &m, "restore", "")
-	rev := findFlag(m.currentFlags(), "-r")
-	if rev == nil {
-		t.Fatal("restore -r missing")
-	}
-	if !rev.RequiresInput || rev.InputType != "REVSET" {
-		t.Errorf("restore -r RequiresInput/InputType = %v/%q, want true/REVSET", rev.RequiresInput, rev.InputType)
-	}
-	if !strings.Contains(rev.Description, "DO NOT USE") {
-		t.Errorf("restore -r description = %q, want DO NOT USE note", rev.Description)
-	}
-	if got := flagLongForm(*rev); got != "--revision" {
-		t.Errorf("restore -r flagLongForm = %q, want --revision", got)
+	for _, flag := range m.currentFlags() {
+		if flag.Value == "-r" || flagLongForm(flag) == "--revision" {
+			t.Errorf("restore offers the rejected flag %s", flagDocsLabel(flag))
+		}
 	}
 }
 

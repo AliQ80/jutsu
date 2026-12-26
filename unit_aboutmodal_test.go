@@ -218,15 +218,16 @@ func TestAboutVersionStatusText(t *testing.T) {
 	}
 	const buildCode = "-7d3823140123456789abcdef0123456789abcdef"
 	for version, want := range map[string]string{
-		"jj 0.46.0":             "v0.46.0  works with Jutsu",
-		"jj 0.46.0" + buildCode: "v0.46.0  works with Jutsu",
-		"jj 0.45.0" + buildCode: "v0.45.0  older than the supported v0.46.0",
-		"jj 0.47.1" + buildCode: "v0.47.1  newer than the supported v0.46.0",
-		"jj 0.46.1":             "v0.46.1  works with Jutsu",
-		"jj 0.47.1":             "v0.47.1  newer than the supported v0.46.0",
-		"jj 0.45.0":             "v0.45.0  older than the supported v0.46.0",
-		"":                      "version not found (supported: v0.46.0)",
-		"unreadable":            "version not found (supported: v0.46.0)",
+		"jj 0.47.0":             "v0.47.0  works with Jutsu",
+		"jj 0.47.0" + buildCode: "v0.47.0  works with Jutsu",
+		"jj 0.45.0" + buildCode: "v0.45.0  older than the supported v0.47.1",
+		"jj 0.47.1" + buildCode: "v0.47.1  works with Jutsu",
+		"jj 0.46.0":             "v0.46.0  older than the supported v0.47.1",
+		"jj 0.48.0":             "v0.48.0  newer than the supported v0.47.1",
+		"jj 0.47.1":             "v0.47.1  works with Jutsu",
+		"jj 0.45.0":             "v0.45.0  older than the supported v0.47.1",
+		"":                      "version not found (supported: v0.47.1)",
+		"unreadable":            "version not found (supported: v0.47.1)",
 	} {
 		m.jjVersion = version
 		if got := stripANSI(m.renderAboutModal()); !strings.Contains(got, "jj        "+want) {

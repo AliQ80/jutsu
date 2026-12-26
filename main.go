@@ -7,7 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-const compatJJVersion = "0.46.0"
+const compatJJVersion = "0.47.1"
 
 // jutsuVersion is stamped at build time via -ldflags -X main.jutsuVersion=<tag>.
 var jutsuVersion = "dev"

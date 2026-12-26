@@ -286,6 +286,17 @@ func executeCommand(inv jjInvocation) tea.Cmd {
 	}
 }
 
+// needsNavigationPrompt reports whether jj could not ask which revision to
+// target because the initial next or prev run was detached from the terminal.
+func needsNavigationPrompt(inv jjInvocation, output string) bool {
+	if inv.commandIndex < 1 || inv.commandIndex >= len(inv.argv) {
+		return false
+	}
+	command := inv.argv[inv.commandIndex]
+	return (command == "next" || command == "prev") &&
+		strings.HasSuffix(strings.TrimSpace(stripANSI(output)), "Error: Cannot prompt for input since the output is not connected to a terminal")
+}
+
 // isRemoteGitCommand reports whether inv is a jj network operation that can
 // legitimately need a live prompt (SSH host-key approval, HTTPS credentials).
 // Only these are worth classifying + surfacing a modal for after a failure.
