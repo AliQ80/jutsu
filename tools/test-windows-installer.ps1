@@ -112,6 +112,7 @@ try {
     $savedUserPath = $script:userPath
     $savedProcessPath = $env:Path
     Set-Content -LiteralPath $target -Value 'old binary'
+    $script:failPath = $true # Reinstall must not write an unchanged user PATH.
     Install-Jutsu -Version v2.0.0 -InstallDir $script:destination
     Assert ($script:requestedUri -like '*/v2.0.0/jutsu_2.0.0_windows_amd64.zip') 'pinned tag used'
     Assert ((Get-Content -LiteralPath $target -Raw).Trim() -eq 'new binary') 'upgrade replaced old binary'
