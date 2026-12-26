@@ -11,13 +11,14 @@ jobs:
     strategy:
       matrix:
         shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - uses: actions/checkout@v4
       - name: Test installer with fixture releases
-        shell: ${{ matrix.shell }}
         run: ./tools/test-windows-installer.ps1
       - name: Smoke-test published release and reinstall
-        shell: ${{ matrix.shell }}
         run: |
           $savedPath = [Environment]::GetEnvironmentVariable('Path', 'User')
           $destination = Join-Path $env:RUNNER_TEMP 'jutsu smoke test'
