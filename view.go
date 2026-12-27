@@ -2,6 +2,9 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -978,47 +981,127 @@ const (
 func (m mainModel) aboutJutsuStatus() string {
 	switch m.releaseStatus {
 	case releaseCurrent:
-		return "up to date"
+		return versionGreenStyle.Render("✓")
 	case releaseNewer:
-		return "update available"
+		return aboutUpdateAvailableStyle.Render("update available")
 	case releaseFailed:
-		return "could not check for updates"
+		return helpDescStyle.Render("could not check for updates")
 	case releaseSourceBuild:
-		return "source build, not checked"
+		return helpDescStyle.Render("source build, not checked")
 	default:
-		return "checking for updates…"
+		return helpDescStyle.Render("checking for updates…")
 	}
 }
 
-func (m mainModel) aboutJJStatus() string {
+func (m mainModel) aboutJJVersionStatus() (version, status string) {
 	supported := "v" + compatJJVersion
-	version, _, _ := strings.Cut(m.jjVersion, "-")
+	version, _, _ = strings.Cut(m.jjVersion, "-")
 	version = "v" + strings.TrimPrefix(strings.TrimPrefix(version, "jj "), "v")
 	switch classifyJJVersion(m.jjVersion) {
 	case jjWorks:
-		return version + "  works with Jutsu"
+		return version, versionGreenStyle.Render("✓")
 	case jjOlder:
-		return version + "  older than the supported " + supported
+		return version, versionRedStyle.Render("▲ older than the supported " + supported)
 	case jjNewer:
-		return version + "  newer than the supported " + supported
+		return version, versionRedStyle.Render("▲ newer than the supported " + supported)
 	default:
-		return "version not found (supported: " + supported + ")"
+		return "", helpDescStyle.Render("version not found (supported: " + supported + ")")
 	}
+}
+
+func aboutFolderPath(path, home string) string {
+	if home != "" && filepath.IsAbs(path) && filepath.IsAbs(home) {
+		home = filepath.Clean(home)
+		if filepath.Dir(home) != home {
+			rel, err := filepath.Rel(home, path)
+			sep := string(filepath.Separator)
+			switch {
+			case err == nil && rel == ".":
+				path = "~"
+			case err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+sep):
+				path = "~" + sep + rel
+			}
+		}
+	}
+	return displayFolderName(path)
+}
+
+func shortenAboutPath(path string, cells int) string {
+	if lipgloss.Width(path) <= cells {
+		return path
+	}
+	if cells < 1 {
+		return ""
+	}
+
+	sep := string(filepath.Separator)
+	rest := path
+	for {
+		_, tail, found := strings.Cut(rest, sep)
+		if !found || tail == "" {
+			break
+		}
+		rest = tail
+		if candidate := "…" + sep + rest; lipgloss.Width(candidate) <= cells {
+			return candidate
+		}
+	}
+
+	// TruncateLeft can keep a wide grapheme that straddles the cut.
+	width := lipgloss.Width(rest)
+	for skip := max(0, width-cells+1); skip < width; skip++ {
+		if candidate := "…" + ansi.TruncateLeft(rest, skip, ""); lipgloss.Width(candidate) <= cells {
+			return candidate
+		}
+	}
+	return "…"
 }
 
 // renderAboutModal shows the folder, version details and update controls.
 func (m mainModel) renderAboutModal() string {
 	const docsURL = "https://aliq80.github.io/jutsu/"
-	lines := []string{
-		"",
-		"folder    " + displayFolderName(m.cwd),
-		"jutsu     " + m.displayVersion() + "  " + m.aboutJutsuStatus(),
-		"jj        " + m.aboutJJStatus(),
-		docsURL,
+	labelWidth := 10
+	available := max(1, m.width-modalBoxStyle.GetHorizontalFrameSize())
+	runningVersion, runningStatus := m.displayVersion(), m.aboutJutsuStatus()
+	jjVersion, jjStatus := m.aboutJJVersionStatus()
+	const statusGap = 2
+	if m.width > 0 && m.width < 80 {
+		// Reclaim label padding first, keeping one column after "folder".
+		valueWidth := max(lipgloss.Width(docsURL),
+			lipgloss.Width(runningVersion)+statusGap+lipgloss.Width(runningStatus),
+			lipgloss.Width(jjVersion)+statusGap+lipgloss.Width(jjStatus))
+		labelWidth = max(len("folder")+1, min(labelWidth, available-valueWidth))
 	}
-	// When a newer release was detected at startup, surface its version and
-	// published release URL. This is the only place the URL is shown; the
-	// status row just points here with "?".
+	home, _ := os.UserHomeDir()
+	path := aboutFolderPath(m.cwdPath, home)
+	if m.width > 0 {
+		path = shortenAboutPath(path, available-labelWidth)
+	}
+	versionWidth := max(lipgloss.Width(runningVersion), lipgloss.Width(jjVersion))
+	withStatus := func(version, status string) string {
+		if version == "" {
+			return status
+		}
+		gap := versionWidth - lipgloss.Width(version) + statusGap
+		if m.width > 0 && labelWidth+versionWidth+statusGap+lipgloss.Width(status) > available {
+			gap = statusGap
+		}
+		return version + strings.Repeat(" ", gap) + status
+	}
+	row := func(label, value string) string {
+		return aboutLabelStyle.Render(label) + strings.Repeat(" ", labelWidth-len(label)) + value
+	}
+	lines := []string{
+		"", // Replaced by the centered title after measuring the rows.
+		"",
+		row("folder", path),
+		"",
+		row("jutsu", withStatus(runningVersion, runningStatus)),
+		row("jj", withStatus(jjVersion, jjStatus)),
+		"",
+		row("docs", docsURL),
+	}
+	// Show release details only when the startup check found a newer release.
 	if m.latestReleaseVersion != "" {
 		lines = append(lines,
 			"",
@@ -1060,7 +1143,6 @@ func (m mainModel) renderAboutModal() string {
 		lines = compact
 	}
 	// Bound each line before Render: lipgloss Width wraps rather than clips.
-	available := max(1, m.width-modalBoxStyle.GetHorizontalFrameSize())
 	if m.width > 0 {
 		for i, line := range lines {
 			lines[i] = ansi.Truncate(line, available, "…")
@@ -1076,14 +1158,18 @@ func (m mainModel) renderAboutModal() string {
 	return modalBoxStyle.Render(lipgloss.JoinVertical(lipgloss.Left, lines...))
 }
 
-// displayVersion returns the version string to show in the about modal: the
-// stamped release tag, or the runtime-fetched latest jj tag overriding "dev"
-// for source builds. jutsuVersion itself is never mutated.
+var numericAboutVersion = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([-+].+)?$`)
+
+// displayVersion formats the release stamp or the latest jj tag for About.
 func (m mainModel) displayVersion() string {
-	if jutsuVersion == "dev" && m.latestTag != "" {
-		return m.latestTag
+	version := jutsuVersion
+	if version == "dev" && m.latestTag != "" {
+		version = m.latestTag
 	}
-	return jutsuVersion
+	if number := strings.TrimLeft(version, "v"); numericAboutVersion.MatchString(number) {
+		return "v" + number
+	}
+	return version
 }
 
 // renderHostKeyModal renders the SSH host-key approval popup: the unknown host,
