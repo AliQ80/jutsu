@@ -297,6 +297,11 @@ var (
 				PaddingRight(1)
 )
 
+var (
+	aboutLabelStyle           = lipgloss.NewStyle().Foreground(colorBlue)
+	aboutUpdateAvailableStyle = lipgloss.NewStyle().Foreground(colorPeach)
+)
+
 var updateActionStyle = helpKeyStyle
 var updateStatusStyle = helpDescStyle
 

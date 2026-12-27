@@ -361,7 +361,7 @@ func TestRenderAboutModalWithUpdate(t *testing.T) {
 	if !strings.Contains(got, "https://github.com/AliQ80/jutsu/releases/tag/v1.2.4") {
 		t.Errorf("about modal missing release URL; got:\n%s", got)
 	}
-	if !strings.Contains(got, "jutsu     ") {
+	if !strings.Contains(stripANSI(got), "jutsu     ") {
 		t.Errorf("about modal lost the running-version line; got:\n%s", got)
 	}
 }

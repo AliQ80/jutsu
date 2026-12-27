@@ -89,6 +89,7 @@ type mainModel struct {
 	latestReleaseVersion string
 	latestReleaseURL     string
 	cwd                  string
+	cwdPath              string
 
 	width  int
 	height int
@@ -290,9 +291,9 @@ func newModel() mainModel {
 	gv.SetWidth(globalDocsW)
 	gv.SetHeight(globalDocsH)
 
-	cwd := "?"
+	cwd, cwdPath := "?", "?"
 	if wd, err := os.Getwd(); err == nil {
-		cwd = filepath.Base(wd)
+		cwd, cwdPath = filepath.Base(wd), wd
 	}
 
 	m := mainModel{
@@ -304,6 +305,7 @@ func newModel() mainModel {
 		inputs:      make(map[string]textinput.Model),
 		argInputs:   make(map[string]textinput.Model),
 		cwd:         cwd,
+		cwdPath:     cwdPath,
 		maxInputsHt: maxInputsHeight(cats),
 		globalFlags: loadGlobalFlags(),
 		spinner:     spinner.New(spinner.WithSpinner(spinner.Dot), spinner.WithStyle(runningStyle)),
